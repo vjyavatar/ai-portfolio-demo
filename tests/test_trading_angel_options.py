@@ -184,14 +184,14 @@ class AngelOptionsTests(unittest.TestCase):
   calls=[]
   def respond(url,payload=None):
    calls.append((url,payload))
-   if url==a.MASTER_URL:return self._book()
+   self.assertEqual(url,a.QUOTE_URL)
    self.assertEqual(payload['mode'],'OHLC')
    self.assertEqual(payload['exchangeTokens']['NSE'],['2885','99926000'])
    return self.response([
     dict(exchange='NSE',tradingSymbol='RELIANCE-EQ',symbolToken='2885',ltp=1377.5,open=1370,high=1380,low=1368,close=1370),
     dict(exchange='NSE',tradingSymbol='Nifty 50',symbolToken='99926000',ltp=24000,close=23900),
    ])
-  with patch.dict(os.environ,ENV,clear=True),patch('angel_options.time.time',return_value=1_000),patch('angel_options.time.sleep'),patch('angel_options._request',side_effect=respond):
+  with patch.dict(os.environ,ENV,clear=True),patch('angel_options.time.time',return_value=1_000),patch('angel_options.time.sleep'),patch('angel_session.request_bytes',return_value=json.dumps(self._book()).encode()),patch('angel_options._request',side_effect=respond):
    first=a.nse_quotes(['RELIANCE.NS','NIFTY'])
    second=a.nse_quotes(['reliance'])
   self.assertAlmostEqual(first['RELIANCE']['price'],1377.5)

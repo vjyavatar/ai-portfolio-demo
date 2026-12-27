@@ -633,6 +633,15 @@ document.addEventListener("click", (event)=>{
 });
 window.addEventListener("hashchange",()=>revealSection(location.hash));
 revealSection(location.hash);
+const indiaParams = new URLSearchParams(location.search);
+if (indiaParams.get("region") === "IN" && /^[A-Z][A-Z0-9.-]{0,19}$/.test(indiaParams.get("sym") || "")) {
+  region = "IN";
+  $("symbol").value = indiaParams.get("sym");
+  for (const b of document.querySelectorAll("[data-region]")) {
+    b.classList.toggle("selected", b.dataset.region === region);
+    b.setAttribute("aria-pressed", String(b.dataset.region === region));
+  }
+}
 watchlist();
 render();
 $("scan-cadence").value = "5";
