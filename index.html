@@ -1182,10 +1182,12 @@ details.grp>summary{font-size:13px !important;font-weight:800 !important}
   <a class="ws-nav" href="/markets"><span>◉</span> Live markets</a>
   <a class="ws-nav" href="/india"><span>₹</span> India markets</a>
   <button class="ws-nav" data-ws-mode="stock"><span>▥</span> Stock research</button>
-  <a class="ws-nav" href="#ws-tool-directory" data-lock="decide"><span>◎</span> Decide · Decision engines</a>
-  <a class="ws-nav" href="/trading/" data-lock="trading"><span>▤</span> Professional trading desk</a>
-  <button class="ws-nav" data-ws-mode="trading" data-lock="trading"><span>↗</span> Trading setups</button>
-  <button class="ws-nav" data-ws-mode="options"><span>⇄</span> Options chain</button>
+  <p class="ws-nav-caption">DECIDE · TRADING</p>
+  <a class="ws-nav" href="/decide/options"><span>◎</span> Options decision</a>
+  <button class="ws-nav" id="ws-decide-engines" data-lock="decide"><span>◈</span> All decision engines</button>
+  <a class="ws-nav" href="/trading/" data-lock="trading"><span>▤</span> Charts &amp; paper trading</a>
+  <button class="ws-nav" data-ws-mode="trading" data-lock="trading"><span>↗</span> Setup brief</button>
+  <button class="ws-nav" data-ws-mode="options"><span>⇄</span> Chain &amp; CSV tools</button>
   <button class="ws-nav" data-ws-directory><span>⊞</span> All tools <small id="ws-tool-count">48</small></button>
   <p class="ws-nav-caption">TOOL LIBRARY</p><details class="ws-library"><summary>Browse by category <span>+</span></summary><div id="ws-group-links"></div></details>
   <div class="ws-sidebar-foot"><span class="ws-sidebar-monogram">C /</span>Built for considered decisions.<small>India &amp; United States<br>Research · Planning · Perspective</small></div>
@@ -1872,6 +1874,12 @@ window._fillAlgoSelect=fillSelect;
 <div class="sbody">
 <!-- Analyze Stock controls — r63.73.0: ONE-BAR DENSE CHROME (Bloomberg-style) -->
 <div id="deControls">
+<nav aria-label="India index decisions" style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:14px;padding:14px 18px;background:#10283e;color:white;border-radius:12px;font:600 14px system-ui">
+<strong style="margin-right:auto">India options · Check a setup</strong>
+<a style="color:#91f5d7" href="/decide/options?sym=NIFTY">NIFTY ↗</a>
+<a style="color:#91f5d7" href="/decide/options?sym=BANKNIFTY">BANKNIFTY ↗</a>
+<a style="color:#91f5d7" href="/decide/options?sym=SENSEX">SENSEX ↗</a>
+</nav>
 <!-- ═══ Single dense control bar — all selectors in one terminal-style strip ═══ -->
 <div id="deControlsBar" style="display:flex;flex-wrap:wrap;align-items:center;column-gap:16px;row-gap:8px;padding:9px 14px;background:linear-gradient(180deg,#fafbfc 0%,#f4f6f8 100%);border:1px solid var(--border);border-radius:10px;margin-bottom:10px;font-family:Sora,sans-serif;box-shadow:inset 0 1px 0 #fff,0 1px 2px rgba(0,0,0,.02)">
 
@@ -3095,7 +3103,7 @@ function pwaInstall(){
 }
 </script>
 <script src="/static/workspace-core.js?v=20261012-options-ticket" defer></script>
-<script src="/static/workspace.js?v=20261123-home" defer></script>
+<script src="/static/workspace.js?v=20261228-decide" defer></script>
 <script src="/static/live-board.js?v=20261123-home" defer></script>
 <script src="/static/home-desk.js?v=20261123-home" defer></script>
 <script src="/static/brief-market.js?v=20261012-notifications" defer></script>

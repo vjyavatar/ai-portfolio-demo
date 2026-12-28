@@ -24,6 +24,7 @@ import requests
 IST = ZoneInfo("Asia/Kolkata")
 STATIC_EGRESS_IP = "139.59.38.68"
 LOGIN_URL = "https://apiconnect.angelone.in/rest/auth/angelbroking/user/v1/loginByPassword"
+MASTER_URL = "https://margincalculator.angelone.in/OpenAPI_File/files/OpenAPIScripMaster.json"
 _ANGEL_HOSTS = frozenset({"apiconnect.angelone.in", "margincalculator.angelbroking.com"})
 _LOGIN_ENV = ("CELESYS_ANGEL_CLIENT_CODE", "CELESYS_ANGEL_PIN", "CELESYS_ANGEL_TOTP_SECRET")
 _DAILY_HOUR = 8
@@ -136,7 +137,7 @@ def login_configured() -> bool:
 
 
 def is_angel_url(url: str) -> bool:
-    return urlsplit(url).hostname in _ANGEL_HOSTS
+    return url == MASTER_URL or urlsplit(url).hostname in _ANGEL_HOSTS
 
 
 def _http() -> requests.Session:
@@ -154,6 +155,8 @@ def request_bytes(url: str, *, payload=None, headers=None, timeout: int = 15) ->
     """POST or GET an Angel URL and return the body. Non-Angel hosts never open a socket."""
     if not is_angel_url(url):
         raise ValueError("Unsupported provider resource")
+    if url == MASTER_URL and (payload is not None or set(k.lower() for k in (headers or {})) - {"accept"}):
+        raise ValueError("Instrument directory is public GET only")
     proxies = proxy_mapping()
     data = None if payload is None else json.dumps(payload).encode()
     try:

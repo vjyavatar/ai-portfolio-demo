@@ -59,6 +59,7 @@ function controls(){
   const dest=new URLSearchParams({region:"IN",sym:symbol});
   $("detail").href=(trading?"/trading/":"/")+"?"+dest;
   set("detail",trading?"Open trading desk →":"Open company research →");
+  $("decide").href="/decide/options"+(indices.includes(symbol)?"?sym="+symbol:"");
   $("history").hidden=indices.includes(symbol);
   $("connector").hidden=symbol==="SENSEX";
 }
