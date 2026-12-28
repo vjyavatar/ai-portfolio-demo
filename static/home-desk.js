@@ -83,7 +83,8 @@ if (watch) watch.addEventListener('click', function(){
   if (trading) trading.click();
 });
 var brief = document.getElementById('home-brief-line');
-if (brief) {
+function loadBrief(){
+  if(!brief)return;
   fetch('/api/home-strip').then(function(r){return r.json();}).then(function(data){
     var rows = (data && data.indices) || [];
     var line = rows.slice(0, 3).map(function(row){
@@ -157,7 +158,9 @@ function loadMovers(){
     paint([], 'Movers are refreshing');
   }).catch(function(){ paint([], 'Movers are refreshing'); });
 }
-if (row) loadMovers();
+var fold=document.getElementById('market-fold');
+function marketUpdates(){if(!fold||(fold.open&&!fold.hidden)){loadBrief();if(row)loadMovers();}}
+if(fold)fold.addEventListener('toggle',marketUpdates);else marketUpdates();
 var unlockBtn = document.getElementById('home-unlock');
 var codeBox = document.getElementById('home-code');
 var accessLine = document.getElementById('home-access');

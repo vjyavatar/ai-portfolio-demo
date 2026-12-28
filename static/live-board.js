@@ -135,7 +135,8 @@ async function load(){
   }
 }
 refresh.addEventListener('click', load);
-skeleton();
-load();
-setInterval(() => { if (!document.hidden) load(); }, 60000);
+const fold = document.getElementById('market-fold');
+if (fold) fold.addEventListener('toggle',()=>{if(fold.open&&!fold.hidden)load()});
+else {skeleton();load()}
+setInterval(() => { if (!document.hidden && (!fold || (fold.open&&!fold.hidden))) load(); }, 60000);
 })();
