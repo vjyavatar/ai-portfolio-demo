@@ -81,7 +81,7 @@ test("India research compares two snapshots and rejects a mismatched response",a
     return route.fulfill({json:{success:true,region:'IN',currency:'INR',symbol,provider_symbol:'NSE:'+symbol,
       price:100,quality:'LAST_CLOSE',features:{perf_w:1,sma50:95,sma200:89},verdict:{coverage:.4,score:80,label:'Constructive'}}});
   });
-  await page.goto('/live_markets/india.html');
+  await page.goto('http://127.0.0.1:8765/live_markets/india.html');
   await expect(page.locator('#rating')).toHaveText('Limited evidence');
   await page.locator('#pin').click();
   await page.locator('#chips button',{hasText:'TCS'}).click();
@@ -95,7 +95,7 @@ test("India research compares two snapshots and rejects a mismatched response",a
 
 test("broker outage keeps the options paper watch disabled",async({page})=>{
   await page.route('**/api/**',route=>route.fulfill({json:{angel_login_ok:false,status:'UNAVAILABLE'}}));
-  await page.goto('/trading/decide.html?sym=SENSEX');
+  await page.goto('http://127.0.0.1:8765/trading/decide.html?sym=SENSEX');
   await expect(page.locator('#feed-status')).toContainText('login unavailable');
   await expect(page.locator('#market')).toContainText('SENSEX');
   await expect(page.locator('#track')).toBeDisabled();

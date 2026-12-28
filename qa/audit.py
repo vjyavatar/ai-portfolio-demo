@@ -50,7 +50,8 @@ def validate_trading(data,symbol,region,now=None):
     def finite(x):return isinstance(x,(int,float)) and not isinstance(x,bool) and math.isfinite(x)
     if not isinstance(data,dict) or data.get('symbol')!=symbol or data.get('region')!=region:
         return 'FAIL','Trading response symbol/market mismatch'
-    if data.get('source')!='Yahoo Finance chart' or data.get('currency')!=('INR' if region=='IN' else 'USD'):
+    sources={'Yahoo Finance chart','angel','tradingview','finnhub'}
+    if data.get('source') not in sources or data.get('currency')!=('INR' if region=='IN' else 'USD'):
         return 'FAIL','Trading source or currency is unverified'
     verdict=data.get('verdict');candidate=verdict in ('LONG_RESEARCH','BEARISH_RESEARCH')
     if verdict not in ('WAIT','LONG_RESEARCH','BEARISH_RESEARCH'):return 'FAIL','Unknown trading verdict'
@@ -67,6 +68,10 @@ def validate_trading(data,symbol,region,now=None):
         if candidate or data.get('paper_eligible') or data.get('scenario'):
             return 'FAIL','Last-known outage snapshot improperly offers a trading candidate or scenario'
         return 'UNVERIFIED','Last-known cached chart retained; current feed and trading readiness are not verified'
+    if data.get('source')!='Yahoo Finance chart' and (data.get('quote_stale') or data.get('candle_stale')
+            or data.get('quote_source') not in sources or data.get('candle_source') not in sources
+            or data.get('price_kind')!='SOURCE_QUOTE'):
+        return ('FAIL' if candidate or data.get('scenario') else 'UNVERIFIED'),'Quote and candle sources are missing, stale or unsupported'
     if candidate:
         if not (received and opened and data.get('market_status')=='OPEN' and fresh and price_ok):
             return 'FAIL','Candidate without verified open session, source response, price and fresh quote/closed bar'
@@ -85,6 +90,29 @@ def validate_trading(data,symbol,region,now=None):
     if data.get('market_status')!='OPEN':return 'FAIL','Response session state contradicts its source session times'
     if not (fresh and price_ok):return 'UNVERIFIED','Open-session WAIT; fresh quote/closed-bar evidence unavailable'
     return 'PASS','Open-session WAIT with fresh source evidence; no aligned candidate is required'
+
+def validate_india_chain(data,now=None):
+    result=validate_chain(data)
+    if result[0]!='PASS':return result
+    if (data.get('symbol'),data.get('region'),data.get('currency'))!=('NIFTY','IN','INR'):
+        return 'FAIL','Wrong option chain identity'
+    now=time.time() if now is None else now
+    def positive(x):return type(x) in (int,float) and math.isfinite(x) and x>0
+    def recent(x):return positive(x) and 0<=now-x<90
+    try:expiry=datetime.date.fromisoformat(data['expiry'])
+    except (TypeError,ValueError):return 'UNVERIFIED','No ISO expiry'
+    ist=datetime.datetime.fromtimestamp(now,datetime.timezone(datetime.timedelta(hours=5,minutes=30)))
+    if expiry<ist.date():return 'FAIL','Expired snapshot'
+    if data.get('source')!='Angel One SmartAPI' or not recent(data.get('spot_feed_time')) or not positive(data.get('spot')):
+        return 'UNVERIFIED','No recent timestamped broker spot'
+    nearest=min(data['rows'],key=lambda row:abs(row['strike']-data['spot']))
+    for side in ('call','put'):
+        leg=nearest.get(side) or {}
+        if not recent(leg.get('feed_time')) or not all(positive(leg.get(k)) for k in ('bid','ask','oi','volume')):
+            return 'UNVERIFIED','ATM premiums, OI, volume or feed times unavailable'
+        if leg['bid']>leg['ask']:return 'FAIL','Crossed bid and ask'
+    return 'PASS','Recent ATM broker feed snapshot only. Separate side times and execution unverified'
+
 
 def trading_probes(regions):
     return [(f'/api/trading-desk/research?symbol={symbol}&region={region}',
@@ -114,7 +142,7 @@ def fetch(base,path):
         with urlopen(req,timeout=80) as r:return r.status,r.headers.get('Content-Type',''),r.read(12000000),round(time.monotonic()-start,2)
     except HTTPError as e:return e.code,e.headers.get('Content-Type',''),e.read(2000),round(time.monotonic()-start,2)
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--live');p.add_argument('--live-data-only',action='store_true',help='Bounded underlying probes only; no page crawl or test suites');p.add_argument('--region',choices=['IN','US','both'],default='both');p.add_argument('--output',default='qa-output');p.add_argument('--skip-tests',action='store_true');p.add_argument('--previous',help='Previous report.json from the same target, for regression memory');a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('--live');p.add_argument('--live-data-only',action='store_true',help='Bounded market probes only; no page crawl or test suites');p.add_argument('--region',choices=['IN','US','both'],default='both');p.add_argument('--output',default='qa-output');p.add_argument('--skip-tests',action='store_true');p.add_argument('--previous',help='Previous report.json from the same target, for regression memory');a=p.parse_args()
     if a.live_data_only and not a.live:p.error('--live-data-only requires --live')
     if a.live_data_only:a.skip_tests=True
     previous=json.loads(Path(a.previous).read_text()) if a.previous else None
@@ -165,6 +193,9 @@ def main():
         if not a.live_data_only:probes += [(f'/api/research-brief?mode={mode}&symbol={sym}&region={region}',validate_brief) for mode,sym,region in [('stock','AAPL','US'),('stock','RELIANCE','IN'),('trading','SPY','US'),('trading','NIFTY','IN')]]
         if not a.live_data_only:probes += [(f'/api/existing-option-chain?symbol={sym}&region={region}',validate_chain) for sym,region in [('SPY','US'),('NIFTY','IN')]]
         probes += trading_probes(['IN','US'] if a.region=='both' else [a.region])
+        if a.live_data_only and a.region=='IN':
+            probes.extend([('/api/trading-desk/research?symbol=NIFTY&region=IN',lambda d:validate_trading(d,'NIFTY','IN')),
+                           ('/api/existing-option-chain?symbol=NIFTY&region=IN',validate_india_chain)])
         for index,(path,validator) in enumerate(probes):
             if index>0 and path.startswith('/api/'):time.sleep(20) # Respect shared upstream pacing; no immediate retries.
             try:
