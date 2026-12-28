@@ -94,7 +94,7 @@ for(const section of navSections){
   sectionEl.append(summary);
   for(const group of section.groups){
     const name=groupNames[group];
-    const btn=element('button',name,'ws-nav ws-nav-sub');
+    const btn=group==='decide'?$('ws-decide-engines'):element('button',name,'ws-nav ws-nav-sub');
     btn.type='button';
     btn.addEventListener('click',()=>{
       $('ws-tool-search').value='';
@@ -104,7 +104,7 @@ for(const section of navSections){
       document.body.classList.remove('ws-nav-open');
       $('ws-menu-toggle').setAttribute('aria-expanded','false');
     });
-    sectionEl.append(btn);
+    if(group!=='decide')sectionEl.append(btn);
   }
   $('ws-group-links').append(sectionEl);
 }window._voiceEnabled=false;window.CelesysWorkspace={setMode,showDirectory,openTool,openAccount:account,tools};setMode('stock',true);const params=new URLSearchParams(location.search);if(params.get('sym')){$('ws-symbol').value=params.get('sym').slice(0,20).toUpperCase();if(['IN','US'].includes(params.get('region')))$('ws-region').value=params.get('region');examples();}
