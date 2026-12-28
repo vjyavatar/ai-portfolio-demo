@@ -188,6 +188,14 @@ function allowlistUnlock(){
     .catch(function(){ if (accessLine) accessLine.textContent = 'Sign-in did not answer. Analyze stays open.'; });
 }
 if (unlockBtn) {
+  for(const input of [document.getElementById('email'),codeBox]){
+    input?.addEventListener('keydown',event=>{
+      if(event.key!=='Enter'||!document.body.classList.contains('home-focus'))return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      unlockBtn.click();
+    },true);
+  }
   paintAccess(false, false);
   fetch('/api/access/status').then(function(r){ return r.json(); }).then(function(status){
     if (status && status.verified && status.access) {

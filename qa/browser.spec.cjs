@@ -52,17 +52,23 @@ async function openNav(page){
  const menu=page.locator('#ws-menu-toggle');
  if(await menu.isVisible() && await menu.getAttribute('aria-expanded')==='false')await menu.click();
 }
-test('desktop homepage prioritizes search and reveals email on request',async({page})=>{
- await boot(page);await expect(page.locator('#ws-account')).toBeVisible();await expect(page.locator('#ws-account #email')).toBeHidden();
+test('desktop homepage shows both search and email on arrival',async({page})=>{
+ await boot(page);await expect(page.locator('#ws-account')).toBeVisible();await expect(page.locator('#ws-account #email')).toBeInViewport();
  await page.locator('#ws-account-toggle').click();
  await expect(page.locator('#ws-account #email')).toBeVisible();
- await page.locator('#ws-account-toggle').click();
+ await expect(page.locator('#email')).toBeFocused();
+ await page.locator('#email').fill('');
+ await page.locator('#email').press('Enter');
+ await expect(page.locator('#home-access')).toContainText('Enter the email');
  await expect(page.locator('#ws-account #btn')).toBeVisible();const tickerBox=await page.locator('#ticker').boundingBox();const actionBox=await page.locator('#btn').boundingBox();expect(tickerBox.width).toBeGreaterThan(240);expect(tickerBox.width).toBeGreaterThan(actionBox.width);await page.screenshot({path:'qa-output/home-desktop.png',fullPage:true});
  const width=await page.evaluate(()=>({viewport:innerWidth,document:document.documentElement.scrollWidth}));
  expect(width.document<=width.viewport+2,JSON.stringify(width)).toBe(true);
  await expect(page.locator('#ws-sidebar .ws-nav.active')).toHaveCount(1);
  await expect(page.locator('#ws-sidebar .ws-nav.active')).toContainText('Overview');
  await expect(page.locator('#ws-start-cards')).toBeHidden();
+ await expect(page.locator('#email')).toBeInViewport();
+ await expect(page.locator('#home-unlock')).toBeInViewport();
+ await expect(page.locator('#live-board')).toBeVisible();
  await expect(page.locator('#home-brief')).toBeHidden();
  await expect(page.locator('#home-nav a[href="/decide/options"]')).toBeVisible();
  await page.locator('#market-fold > summary').click();
@@ -79,6 +85,9 @@ test('mobile homepage keeps the original analysis form usable',async({page})=>{
  await page.setViewportSize({width:390,height:844});await boot(page);await expect(page.locator('#ws-account #btn')).toBeVisible();
  await expect(page.locator('#tw-panel')).toBeHidden();await expect(page.locator('#ws-quick-controls')).toBeHidden();
  await expect(page.locator('#ws-start-cards')).toBeHidden();
+ await expect(page.locator('#email')).toBeInViewport();
+ await expect(page.locator('#home-unlock')).toBeInViewport();
+ await expect(page.locator('#live-board')).toBeVisible();
  await expect(page.locator('#home-brief')).toBeHidden();
  await expect(page.locator('#home-nav a[href="/decide/options"]')).toBeVisible();
  await page.locator('#market-fold > summary').click();
