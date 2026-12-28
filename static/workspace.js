@@ -32,8 +32,13 @@ function setLiveBoard(show){
  $('market-fold').hidden=!show;
  $('live-board').hidden=!show;
  if(!show)$('market-fold').open=false;
- $('account-fields').hidden=true;
- $('ws-account-toggle').setAttribute('aria-expanded','false');
+ $('account-fields').hidden=!show;
+ $('ws-account-toggle').setAttribute('aria-expanded',String(show));
+ const card=$('ws-legacy-search').querySelector?.('.icard');
+ if(card && card.prepend){
+  if(show)card.prepend($('ws-welcome'));
+  else $('ws-main').prepend($('ws-welcome'));
+ }
 }
 function clearSurface(){hideReport();setLiveBoard(false);for(const id of ['ws-account','ws-quick-controls','tw-panel','ws-start-cards','ws-options','ws-plan','ws-market-context','ws-directory','ws-results'])$(id).hidden=true;}
 function pageHeading(title,description,kicker){$('ws-welcome').hidden=false;$('ws-page-title').textContent=title;$('ws-page-description').textContent=description;$('ws-page-kicker').textContent=kicker||'CELESYS / YOUR WORKSPACE';}
@@ -53,7 +58,7 @@ function setMode(next,home=false,quick=false){
  $('ws-options').hidden=mode!=='options';$('ws-import').hidden=$('ws-region').value!=='IN';
  if(mode==='stock'&&!quick&&!home&&$('report')?.classList.contains('show')){$('report').style.setProperty('display','block','important');if(window._stockData&&window.switchTabGroup)window.switchTabGroup('overview');}
  const titles={stock:['Company research','Bring the charts, fundamentals and investment thesis into one view.'],trading:['Your trading workspace','Follow your watchlist. Review the evidence. Hear what has changed.'],options:['The options desk','Compare available contracts, check the source and prepare your position.']};
- pageHeading(home?'Research a stock':titles[mode][0],home?'Explore prices, fundamentals and risks for US and Indian companies.':titles[mode][1],home?'CELESYS':'CELESYS / '+mode.toUpperCase());
+ pageHeading(home?'Explore a company':titles[mode][0],home?'Compare price trends, financials and risks across India and the US.':titles[mode][1],home?'STOCK RESEARCH':'CELESYS / '+mode.toUpperCase());
  $('ws-breadcrumb').textContent='Workspace / '+(home?'Overview':titles[mode][0]);
  setLiveBoard(home);
  document.querySelectorAll('[data-ws-mode]').forEach(b=>{const active=b.dataset.wsMode===mode&&(!home||!!b.closest('#ws-quick-controls'));b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});navState(mode,home);
@@ -67,7 +72,7 @@ function setMode(next,home=false,quick=false){
 }
 function showDirectory(){stopWatch();invalidate();clearSurface();pageHeading('Your tool library','Every existing engine, organised around the question you want to answer.');renderDirectory();$('ws-directory').hidden=false;navState('library');document.querySelectorAll('#ws-sidebar [data-ws-directory]').forEach(b=>{b.classList.add('active');b.setAttribute('aria-pressed','true');});$('ws-directory').scrollIntoView({block:'start'});$('ws-tool-search').focus();document.body.classList.remove('ws-nav-open');$('ws-menu-toggle').setAttribute('aria-expanded','false');}
 function user(){return {role:window._userRole,premium:window._isPremiumUser,dream:window._isDreamUser};}
-function account(){ $('account-fields').hidden=false;$('ws-account').hidden=false;$('ws-account-toggle').setAttribute('aria-expanded','true');$('ws-account').scrollIntoView({block:'start'});$('email')?.focus();}
+function account(){ $('account-fields').hidden=false;$('ws-account').hidden=false;$('ws-account-toggle').setAttribute('aria-expanded','true');$('account-fields').scrollIntoView({block:'center'});$('email')?.focus();}
 function openTool(t){if(!core.canOpen(t.group,t.tab,user())){status(t.label+' uses your existing account access. Enter your account above to continue.',true);account();return;}
  if(t.tab==='_active'){stopWatch();syncContext();if(window.switchDEMode)window.switchDEMode('activetrading');return;}
  if(t.tab==='_today'){stopWatch();clearSurface();$('ws-embedded').hidden=false;$('ws-today-frame').src='/today?email='+encodeURIComponent(window._verifiedEmail||'');$('ws-directory').hidden=true;$('ws-embedded').scrollIntoView({block:'start'});return;}
@@ -97,7 +102,7 @@ $('ws-plan-form').addEventListener('submit',e=>{e.preventDefault();try{const v={
 $('ws-plan-form').addEventListener('input',()=>{$('ws-copy-plan').disabled=true;planText='';$('ws-plan-result').textContent='Inputs changed. Recalculate your plan.';});$('ws-copy-plan').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(planText);$('ws-plan-result').textContent=planText+'\nCopied for your review.';}catch(e){$('ws-plan-result').textContent=planText+'\nCopy unavailable. Select and copy the text above.';}});
 $('ws-import-file').addEventListener('change',async e=>{const file=e.target.files[0],expiry=$('ws-import-expiry').value;if(!file)return;if(!/^\d{4}-\d{2}-\d{2}$/.test(expiry)){status('Enter the expiry represented by this single-expiry CSV first.',true);e.target.value='';return;}if(file.size>1000000){status('Choose a CSV smaller than 1 MB.',true);return;}invalidate();const id=version,c=context();try{const rows=core.parseCSV(await file.text());if(id!==version)return;renderChain({rows,source:'Your imported CSV',imported:true,status:'SNAPSHOT',freshness:'IMPORTED_NOT_LIVE',expiry,symbol:c.symbol,region:c.region,message:'Imported snapshot for '+c.symbol+'. Symbol and expiry are user-supplied. This is not a live feed.'});}catch(error){status(error.message,true);}finally{e.target.value='';}});
 $('ws-search').addEventListener('submit',run);$('ws-region').addEventListener('change',()=>{$('ws-capital').value='';setMode(mode);$('ws-symbol').value=$('ws-region').value==='IN'?(mode==='stock'?'RELIANCE':'NIFTY'):(mode==='stock'?'AAPL':'SPY');});$('ws-symbol').addEventListener('input',()=>{invalidate();status('Symbol changed. Run a new request.');});document.querySelectorAll('[data-ws-mode]').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.wsMode,false,!!b.closest('#ws-quick-controls'))));document.querySelectorAll('[data-ws-home]').forEach(b=>b.addEventListener('click',()=>setMode('stock',true)));document.querySelectorAll('[data-ws-directory]').forEach(b=>b.addEventListener('click',showDirectory));$('ws-embedded-close').addEventListener('click',()=>{$('ws-embedded').hidden=true;$('ws-today-frame').removeAttribute('src');});$('ws-directory-close').addEventListener('click',()=>setMode('stock',true));$('ws-tool-search').addEventListener('input',renderDirectory);$('ws-voice-toggle').addEventListener('click',toggleVoice);$('ws-read').addEventListener('click',readSummary);$('ws-stop').addEventListener('click',()=>{if(window._voiceEnabled)toggleVoice();else stopVoice();});$('ws-dictate').addEventListener('click',dictate);$('ws-theme').addEventListener('click',()=>{const theme=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=theme;try{localStorage.setItem('theme',theme);}catch(e){}});$('ws-account-toggle').addEventListener('click',()=>{
- if($('account-fields').hidden||$('ws-account').hidden){account();return;}
+ if(document.body.classList.contains('home-focus')||$('account-fields').hidden||$('ws-account').hidden){account();return;}
  $('account-fields').hidden=true;$('ws-account-toggle').setAttribute('aria-expanded','false');
  if(mode!=='stock')$('ws-account').hidden=true;
 });$('ws-menu-toggle').addEventListener('click',()=>{const open=document.body.classList.toggle('ws-nav-open');$('ws-menu-toggle').setAttribute('aria-expanded',String(open));if(open)$('drawer-close').focus();});document.addEventListener('keydown',e=>{if(e.key==='Escape'){document.body.classList.remove('ws-nav-open');$('ws-menu-toggle').setAttribute('aria-expanded','false');if(!$('ws-directory').hidden)setMode('stock',true);stopVoice();recognition?.abort();}if(e.key==='/'&&!['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)){e.preventDefault();showDirectory();}});

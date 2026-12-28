@@ -78,7 +78,13 @@ function chip(row) {
   const change = document.createElement('span'); change.className = 'live-chip__change';
   change.classList.add(direction);
   change.textContent = pct === null ? '—' : (pct > 0 ? '+' : '') + num(pct) + '%';
-  article.append(name, price, change);
+  const stamp=document.createElement('small');
+  const asOf=Date.parse(row.as_of);
+  stamp.textContent=Number.isFinite(asOf) ? new Date(asOf).toLocaleString('en-GB',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Kolkata'})+' IST' : freshness(row);
+  if(Number.isFinite(asOf)){
+    stamp.append(document.createElement('br'),freshness(row));
+  }
+  article.append(name, price, change, stamp);
   const line = spark(row.spark, direction);
   if (line) article.append(line);
   return article;
@@ -94,7 +100,7 @@ function skeleton() {
 }
 const toolbar = document.createElement('div'); toolbar.className = 'live-board-toolbar';
 const status = document.createElement('p'); status.className = 'live-board-status'; status.setAttribute('role','status'); status.setAttribute('aria-live','polite');
-const refresh = document.createElement('button'); refresh.type = 'button'; refresh.className = 'live-board-refresh'; refresh.textContent = 'Refresh market board';
+const refresh = document.createElement('button'); refresh.type = 'button'; refresh.className = 'live-board-refresh'; refresh.textContent = 'Refresh';
 toolbar.append(status, refresh);
 clocks.insertAdjacentElement('afterend', toolbar);
 let controller = null, busy = false, lastSuccess = null;
@@ -126,11 +132,9 @@ async function load(){
     root.replaceChildren(fragment);
     lastSuccess = new Date();
     const providers = [...new Set(tiles.map(row => text(row.provider) || text(row.source)).filter(Boolean))];
-    const nifty = tiles.find(row => row.tile === 'NIFTY');
     status.textContent = tiles.length
-      ? 'Updated ' + lastSuccess.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})
+      ? 'Fetched ' + lastSuccess.toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit',timeZone:'Asia/Kolkata'})+' IST'
         + ' · Source: ' + (providers.join(', ') || 'market data')
-        + (nifty && Number.isFinite(nifty.price) ? ' · NIFTY ' + num(nifty.price) : '')
       : 'No market quotes available. Please try again later.';
   } catch(e) {
     status.textContent = 'Unable to refresh market data' + (lastSuccess
@@ -142,12 +146,10 @@ async function load(){
       clocks.textContent = 'Market board unavailable. Other research tools remain accessible.';
     }
   } finally {
-    clearTimeout(timeout); busy = false; refresh.disabled = false; refresh.textContent = 'Refresh market board';
+    clearTimeout(timeout); busy = false; refresh.disabled = false; refresh.textContent = 'Refresh';
   }
 }
 refresh.addEventListener('click', load);
-const fold = document.getElementById('market-fold');
-if (fold) fold.addEventListener('toggle',()=>{if(fold.open&&!fold.hidden)load()});
-else {skeleton();load()}
-setInterval(() => { if (!document.hidden && (!fold || (fold.open&&!fold.hidden))) load(); }, 60000);
+if(!board.hidden){skeleton();load()}
+setInterval(() => { if (!document.hidden && !board.hidden) load(); }, 60000);
 })();
