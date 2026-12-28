@@ -82,18 +82,6 @@ if (watch) watch.addEventListener('click', function(){
   var trading = document.querySelector('[data-ws-mode="trading"]');
   if (trading) trading.click();
 });
-var brief = document.getElementById('home-brief-line');
-function loadBrief(){
-  if(!brief)return;
-  fetch('/api/home-strip').then(function(r){return r.json();}).then(function(data){
-    var rows = (data && data.indices) || [];
-    var line = rows.slice(0, 3).map(function(row){
-      var pct = typeof row.change_pct === 'number' ? (row.change_pct > 0 ? '+' : '') + row.change_pct.toFixed(1) + '%' : '';
-      return row.name + (pct ? ' ' + pct : '');
-    }).join(' · ');
-    brief.textContent = line || 'The daily brief is refreshing.';
-  }).catch(function(){ brief.textContent = 'The daily brief is refreshing.'; });
-}
 var row = document.getElementById('home-movers-row');
 var meta = document.getElementById('home-movers-meta');
 function skeleton(){
@@ -159,7 +147,7 @@ function loadMovers(){
   }).catch(function(){ paint([], 'Movers are refreshing'); });
 }
 var fold=document.getElementById('market-fold');
-function marketUpdates(){if(!fold||(fold.open&&!fold.hidden)){loadBrief();if(row)loadMovers();}}
+function marketUpdates(){if(!fold||(fold.open&&!fold.hidden)){if(row)loadMovers();}}
 if(fold)fold.addEventListener('toggle',marketUpdates);else marketUpdates();
 var unlockBtn = document.getElementById('home-unlock');
 var codeBox = document.getElementById('home-code');
