@@ -93,7 +93,13 @@ test('browser focus and developer tools never blur reports or block the whole pa
  assert.match(app,/function applyTabAccess\(email\)/);
 });
 test('analyzing a full report closes secondary controls',async()=>{
- const a=setup();a.get('ws-quick-controls').open=true;await a.get('btn').emit('click');assert.equal(a.get('ws-quick-controls').open,false);
+ const a=setup();a.get('ws-quick-controls').open=true;
+ a.get('ticker').value='AAPL';await a.get('btn').emit('click');assert.equal(a.get('ws-quick-controls').open,false);
+});
+test('blank search preserves the home screen',async()=>{
+ const a=setup();a.get('ticker').value='  ';await a.get('btn').emit('click');
+ assert.equal(a.get('ws-welcome').hidden,false);
+ assert.equal(a.get('market-fold').hidden,false);
 });
 test('late permission refresh retains access checks without initiating navigation',()=>{
  const source=app.slice(app.indexOf('function _applyPremiumGating('),app.indexOf('// Email listeners —'));

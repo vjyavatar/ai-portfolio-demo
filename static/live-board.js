@@ -98,6 +98,15 @@ const refresh = document.createElement('button'); refresh.type = 'button'; refre
 toolbar.append(status, refresh);
 clocks.insertAdjacentElement('afterend', toolbar);
 let controller = null, busy = false, lastSuccess = null;
+function updateBrief(rows){
+  const brief = document.getElementById('home-brief-line');
+  if (!brief) return;
+  const line = rows.filter(row=>row && row.name).slice(0,3).map(row=>{
+    const pct = Number.isFinite(row.change_pct) ? (row.change_pct > 0 ? '+' : '') + row.change_pct.toFixed(1) + '%' : '';
+    return row.name + (pct ? ' ' + pct : '');
+  });
+  brief.textContent = line.join(' · ') || 'Daily brief unavailable.';
+}
 async function load(){
   if (busy) return;
   busy = true; refresh.disabled = true; refresh.textContent = 'Refreshing…';
@@ -109,6 +118,7 @@ async function load(){
     if (!response.ok) throw Error('HTTP ' + response.status);
     const data = await response.json();
     if (!data || !Array.isArray(data.indices)) throw Error('Unexpected response');
+    updateBrief(data.indices);
     clocks.textContent = '';
     const tiles = pickTiles(data.indices.filter(row => row && typeof row === 'object'));
     const fragment = document.createDocumentFragment();
@@ -126,6 +136,7 @@ async function load(){
     status.textContent = 'Unable to refresh market data' + (lastSuccess
       ? ' · Showing last successful snapshot from ' + lastSuccess.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})
       : ' · No verified quotes available');
+    updateBrief([]);
     if (!lastSuccess) {
       root.replaceChildren();
       clocks.textContent = 'Market board unavailable. Other research tools remain accessible.';
@@ -135,7 +146,8 @@ async function load(){
   }
 }
 refresh.addEventListener('click', load);
-skeleton();
-load();
-setInterval(() => { if (!document.hidden) load(); }, 60000);
+const fold = document.getElementById('market-fold');
+if (fold) fold.addEventListener('toggle',()=>{if(fold.open&&!fold.hidden)load()});
+else {skeleton();load()}
+setInterval(() => { if (!document.hidden && (!fold || (fold.open&&!fold.hidden))) load(); }, 60000);
 })();

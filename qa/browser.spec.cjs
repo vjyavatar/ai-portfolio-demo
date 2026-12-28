@@ -48,14 +48,30 @@ async function profile(page,role){
  },role);
  await expect.poll(()=>page.evaluate(()=>window._userRole)).toBe(role);
 }
-test('desktop homepage exposes the original email, symbol and Analyze controls',async({page})=>{
- await boot(page);await expect(page.locator('#ws-account')).toBeVisible();await expect(page.locator('#ws-account #email')).toBeVisible();await expect(page.locator('#ws-account #btn')).toBeVisible();const tickerBox=await page.locator('#ticker').boundingBox();const actionBox=await page.locator('#btn').boundingBox();expect(tickerBox.width).toBeGreaterThan(240);expect(tickerBox.width).toBeGreaterThan(actionBox.width);await page.screenshot({path:'qa-output/home-desktop.png',fullPage:true});
+async function openNav(page){
+ const menu=page.locator('#ws-menu-toggle');
+ if(await menu.isVisible() && await menu.getAttribute('aria-expanded')==='false')await menu.click();
+}
+test('desktop homepage prioritizes search and reveals email on request',async({page})=>{
+ await boot(page);await expect(page.locator('#ws-account')).toBeVisible();await expect(page.locator('#ws-account #email')).toBeHidden();
+ await page.locator('#ws-account-toggle').click();
+ await expect(page.locator('#ws-account #email')).toBeVisible();
+ await page.locator('#ws-account-toggle').click();
+ await expect(page.locator('#ws-account #btn')).toBeVisible();const tickerBox=await page.locator('#ticker').boundingBox();const actionBox=await page.locator('#btn').boundingBox();expect(tickerBox.width).toBeGreaterThan(240);expect(tickerBox.width).toBeGreaterThan(actionBox.width);await page.screenshot({path:'qa-output/home-desktop.png',fullPage:true});
  const width=await page.evaluate(()=>({viewport:innerWidth,document:document.documentElement.scrollWidth}));
  expect(width.document<=width.viewport+2,JSON.stringify(width)).toBe(true);
  await expect(page.locator('#ws-sidebar .ws-nav.active')).toHaveCount(1);
  await expect(page.locator('#ws-sidebar .ws-nav.active')).toContainText('Overview');
  await expect(page.locator('#ws-start-cards')).toBeHidden();
+ await expect(page.locator('#home-brief')).toBeHidden();
+ await expect(page.locator('#home-nav a[href="/decide/options"]')).toBeVisible();
+ await page.locator('#market-fold > summary').click();
  await expect(page.locator('#home-brief')).toBeVisible();
+ await page.locator('#market-fold > summary').click();
+ await openNav(page);
+ await expect(page.locator('#ws-sidebar')).toBeVisible();
+ await page.locator('#drawer-close').click();
+ await expect(page.locator('#ws-sidebar')).toBeHidden();
  await expect(page.locator('.home-tries [data-try="AAPL"]')).toBeVisible();
  for(const id of ['ws-quick-controls','tw-panel','ws-options','ws-plan'])await expect(page.locator('#'+id)).toBeHidden();
 });
@@ -63,7 +79,15 @@ test('mobile homepage keeps the original analysis form usable',async({page})=>{
  await page.setViewportSize({width:390,height:844});await boot(page);await expect(page.locator('#ws-account #btn')).toBeVisible();
  await expect(page.locator('#tw-panel')).toBeHidden();await expect(page.locator('#ws-quick-controls')).toBeHidden();
  await expect(page.locator('#ws-start-cards')).toBeHidden();
+ await expect(page.locator('#home-brief')).toBeHidden();
+ await expect(page.locator('#home-nav a[href="/decide/options"]')).toBeVisible();
+ await page.locator('#market-fold > summary').click();
  await expect(page.locator('#home-brief')).toBeVisible();
+ await page.locator('#market-fold > summary').click();
+ await openNav(page);
+ await expect(page.locator('#ws-sidebar')).toBeVisible();
+ await page.locator('#drawer-close').click();
+ await expect(page.locator('#ws-sidebar')).toBeHidden();
  await page.screenshot({path:'qa-output/home-mobile.png',fullPage:true});
  const overflow=await page.evaluate(()=>({viewport:innerWidth,width:document.documentElement.scrollWidth,elements:[...document.querySelectorAll('body *')].filter(el=>{const r=el.getBoundingClientRect();const css=getComputedStyle(el);return r.height>0&&r.width>0&&css.visibility!=='hidden'&&css.display!=='none'&&r.right>innerWidth+2;}).slice(0,30).map(el=>({tag:el.tagName,id:el.id,class:typeof el.className==='string'?el.className:'',right:Math.round(el.getBoundingClientRect().right)}))}));
  expect(overflow.width<=overflow.viewport+2,JSON.stringify(overflow,null,2)).toBe(true);
@@ -167,7 +191,7 @@ test('homepage keeps secondary quick controls collapsed',async({page})=>{
  await expect(page.locator('#ws-account #btn')).toBeVisible();
  await expect(page.locator('#ws-quick-controls')).toBeHidden();
  await expect(page.locator('#tw-panel')).toBeHidden();
- await page.locator('#ws-sidebar [data-ws-directory]').click();
+ await openNav(page);await page.locator('#ws-sidebar [data-ws-directory]').click();
  await expect(page.locator('#ws-directory')).toBeVisible();
  await expect(page.locator('#ws-tool-grid .ws-tool')).toHaveCount(50);
  await page.screenshot({path:'qa-output/tool-library.png',fullPage:true});
@@ -178,7 +202,7 @@ test('homepage keeps secondary quick controls collapsed',async({page})=>{
 for(const mode of ['trading','options']){
  test(mode+' sidebar opens its quick controls',async({page})=>{
   await boot(page);
-  await page.locator('#ws-sidebar [data-ws-mode="'+mode+'"]').click();
+  await openNav(page);await page.locator('#ws-sidebar [data-ws-mode="'+mode+'"]').click();
   await expect(page.locator('#ws-sidebar .ws-nav.active')).toHaveCount(1);
   await expect(page.locator('#ws-sidebar .ws-nav.active')).toHaveAttribute('data-ws-mode',mode);
   await expect(page.locator('#ws-quick-controls')).toHaveJSProperty('open',true);
@@ -193,7 +217,7 @@ for(const mode of ['trading','options']){
    await expect(page.locator('#tw-disclosure')).toHaveJSProperty('open',true);
    await expect(page.locator('#ws-options')).toBeHidden();
    await page.locator('#ws-account-toggle').click();await expect(page.locator('#ws-account #email')).toBeVisible();
-   await page.locator('#ws-sidebar [data-ws-mode="trading"]').click();await expect(page.locator('#ws-account')).toBeHidden();
+   await openNav(page);await page.locator('#ws-sidebar [data-ws-mode="trading"]').click();await expect(page.locator('#ws-account')).toBeHidden();
    const scans=[];page.on('request',request=>{if(new URL(request.url()).pathname==='/api/watchlist/research')scans.push(request.url());});
    await page.locator('#tw-once').click();
    await expect(page.locator('#ws-account #email')).toBeVisible();
@@ -208,7 +232,7 @@ for(const mode of ['trading','options']){
 }
 test('stock task within quick controls stays expanded',async({page})=>{
  await boot(page);
- await page.locator('#ws-sidebar [data-ws-mode="stock"]').click();
+ await openNav(page);await page.locator('#ws-sidebar [data-ws-mode="stock"]').click();
  await expect(page.locator('#ws-account #btn')).toBeVisible();
  await expect(page.locator('#tw-panel')).toBeHidden();
  await page.locator('#ws-quick-controls > summary').click();
@@ -231,9 +255,9 @@ test('stock sidebar restores the loaded report without a fresh analysis request'
  await page.evaluate(stock=>window.displayReport({success:true,live_data:stock,report:'QA fixture report',fund_holdings:{institutions:[],funds:[],summary:{}}}),stock);
  await expect(page.locator('#report')).toBeVisible();
  const reportRequests=[];page.on('request',request=>{if(new URL(request.url()).pathname==='/api/generate-report')reportRequests.push(request.url());});
- await page.locator('#ws-sidebar [data-ws-mode="trading"]').click();
+ await openNav(page);await page.locator('#ws-sidebar [data-ws-mode="trading"]').click();
  await expect(page.locator('#report')).toBeHidden();
- await page.locator('#ws-sidebar [data-ws-mode="stock"]').click();
+ await openNav(page);await page.locator('#ws-sidebar [data-ws-mode="stock"]').click();
  await expect(page.locator('#report')).toBeVisible();
  await expect(page.locator('#ws-quick-controls')).toHaveJSProperty('open',false);
  expect(await page.evaluate(()=>window._stockData?.ticker)).toBe(stock.ticker);
@@ -258,8 +282,7 @@ async function mockBrief(page){
  });
 }
 async function openTradingBrief(page,symbol='SPY'){
- if(page.viewportSize().width<760)await page.locator('#ws-menu-toggle').click();
- await page.locator('#ws-sidebar [data-ws-mode="trading"]').click();
+ await openNav(page);await page.locator('#ws-sidebar [data-ws-mode="trading"]').click();
  await page.locator('#ws-symbol').fill(symbol);
  await page.locator('#ws-run').click();
  await expect(page.locator('#ws-result-title')).toContainText(symbol);
@@ -325,7 +348,7 @@ test('changed brief symbol rejects an old response and navigation stops quote po
  await expect(page.locator('#bm-title')).toContainText('MSFT');await expect(page.locator('#bm-price')).toContainText('202.00');
  release();await page.clock.fastForward(1000);
  await expect(page.locator('#bm-title')).toContainText('MSFT');await expect(page.locator('#bm-price')).toContainText('202.00');
- await page.locator('#ws-sidebar [data-ws-mode="options"]').click();await expect(page.locator('#bm-panel')).toBeHidden();
+ await openNav(page);await page.locator('#ws-sidebar [data-ws-mode="options"]').click();await expect(page.locator('#bm-panel')).toBeHidden();
  const stopped=calls;await page.clock.fastForward(121000);expect(calls).toBe(stopped);
 });
 
