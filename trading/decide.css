@@ -20,3 +20,14 @@ nav a:focus-visible{outline:2px solid #007867;outline-offset:2px}
   nav .brand{grid-column:1/-1}
   nav a:not(.brand){text-align:center;padding:10px 3px;font-size:14px}
 }
+#quality{font-size:11px;letter-spacing:.09em;color:#b2d9e0;font-weight:700;margin-top:6px}
+#decision{padding:18px 0}
+#action{padding:14px 16px;margin-bottom:18px;border-radius:12px;background:#ffffff10;border-left:3px solid #79e6c9}
+#action small{color:#95e6d1;font-size:11px;letter-spacing:.1em}
+#action p{margin:4px 0 0;color:white;font-size:15px}
+.levels[hidden],#track[hidden]{display:none}
+#meter{display:flex;gap:5px;margin-top:12px}
+#meter i{flex:1;height:5px;background:#e2ebf1;border-radius:5px}
+#meter i.ok{background:#087967}
+#next,#feed,#source{font-size:13px;color:#486177;overflow-wrap:anywhere}
+.hero,.chain{overflow-wrap:anywhere}

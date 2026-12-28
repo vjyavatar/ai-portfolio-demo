@@ -192,7 +192,7 @@ function chart() {
   }).join("");
   $("chart").className = "chart-data";
   $("chart").innerHTML =
-    `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(report.symbol)} closed five-minute prices, ${esc(sample ? "synthetic sample" : "Yahoo source")}">${lines}<polyline points="${points}" fill="none" stroke="#74dfb4" stroke-width="2.5"/><circle cx="${x(bars.length - 1)}" cy="${y(prices.at(-1))}" r="4" fill="#74dfb4"/><text x="35" y="295" fill="#9babba" font-size="10">${esc(time(bars[0].time))}</text><text x="765" y="295" text-anchor="end" fill="#9babba" font-size="10">${esc(time(bars.at(-1).time))}</text></svg>`;
+    `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(report.symbol)} closed five-minute prices, ${esc(sample ? "synthetic sample" : report.source || "source unknown")}">${lines}<polyline points="${points}" fill="none" stroke="#74dfb4" stroke-width="2.5"/><circle cx="${x(bars.length - 1)}" cy="${y(prices.at(-1))}" r="4" fill="#74dfb4"/><text x="35" y="295" fill="#9babba" font-size="10">${esc(time(bars[0].time))}</text><text x="765" y="295" text-anchor="end" fill="#9babba" font-size="10">${esc(time(bars.at(-1).time))}</text></svg>`;
 }
 function renderReadiness() {
   const status = report?.provider_status;
@@ -237,14 +237,62 @@ function regularSessionClosed(now = Date.now()/1000) {
 function currentDecision(now=Date.now()/1000) {
   return classify({report,options:optionsResult,region,symbol:$("symbol").value.trim().toUpperCase(),busy,sample,closed:regularSessionClosed(now),now});
 }
+// Describe the existing classifier result. Never infer entry permission from a price or a bias.
+function explainDecision(d, report) {
+  const blocked = report?.stages?.find(stage => stage?.status === "blocked");
+  const nextChecks = {
+    "Data steward": "Refresh the quote and check the price timestamp.",
+    "Session guard": "Confirm the exchange is open before rescanning.",
+    "Trend analyst": "Wait for a closed bar to confirm direction.",
+    "Setup analyst": "Recheck the setup after the next bar closes.",
+    "Risk critic": "Review the underlying stop and target before reassessing risk.",
+    "Quote guard": "Wait for a current quote and a closed bar.",
+  };
+  const result = (underlying, contract, next) => ({underlying, contract, next});
+  switch (d.state) {
+    case "SAMPLE": return result("Practice data", "Simulation only", "Use a market scan to leave the sample.");
+    case "CLOSED": return result("Session closed", "No entry check", "Check again after the next session opens.");
+    case "SCANNING": return result("Checking", "Awaiting results", "Wait for the scan to finish.");
+    case "WAIT":
+      if (report?.warming_up) return result("Session warming up", "Waiting for bars", "Wait for more closed candles before reassessing.");
+      if (blocked) return result((blocked.name || "Evidence") + " blocked", "Not confirmed",
+        Object.hasOwn(nextChecks,blocked.name) ? nextChecks[blocked.name] : "Review the missing evidence in Market checks.");
+      return result("Setup unconfirmed", "Not confirmed", "Check the setup again after the next closed bar.");
+    case "BIAS":
+    case "REVIEW": {
+      const direction = report?.verdict === "LONG_RESEARCH" ? "Bullish bias" : report?.verdict === "BEARISH_RESEARCH" ? "Bearish bias" : "Unconfirmed";
+      return d.state === "REVIEW" ?
+        result(direction, "Review only", "Verify the strike, expiry, bid/ask and event risk with your broker.") :
+        result(direction, "Entry unconfirmed", "Check for a matching strike, expiry and current bid/ask before reviewing a contract.");
+    }
+    default:
+      return result("Data unverified", "No current review", report?.provider_status?.code === "RATE_LIMITED"
+        ? "Wait for the provider cooldown, then rescan." : "Confirm the market session and refresh both the quote and closed bar.");
+  }
+}
+function refreshEvidence(d) {
+  const evidence = explainDecision(d, report);
+  $("guided-underlying").textContent=evidence.underlying;
+  $("guided-contract").textContent=evidence.contract;
+  $("guided-next").textContent=evidence.next;
+  const usable = ["WAIT", "BIAS", "REVIEW"].includes(d.state);
+  $("freshness").textContent = sample ? "Sample data" : d.state === "CLOSED" ? "Session closed" :
+    busy ? "Checking" : usable && fresh(report) ? "Recent timestamp" :
+    usable && report?.warming_up ? "Waiting for bars" : report ? "Stale / unknown" : "Unverified";
+  $("session").textContent = sample ? "Simulated" : d.state === "CLOSED" ? "Market closed" :
+    report?.market_status === "OPEN" && usable ? "Regular hours" : "Session unverified";
+  $("session-note").textContent = sample ? "Synthetic exercise" : d.state === "CLOSED" ? "No active entry check" :
+    report?.session_basis === "REGULAR_HOURS_ESTIMATE" ? "Regular-hours estimate" :
+    usable ? "Provider-reported regular hours" : "Session evidence required";
+}
 function renderGuidance() {
   const d=currentDecision();
   const action=$("guided-action");
-  action.textContent=d.title;
+  if(action.textContent!==d.title) action.textContent=d.title;
   action.dataset.state=d.state==="CLOSED"?"closed":d.state==="WAIT"||d.state==="BIAS"||d.state==="SCANNING"||d.state==="REVIEW"?"wait":"neutral";
   action.classList.remove("action-review");
   $("guided-why").textContent=d.reason;
-  $("guided-next").textContent=d.state==="REVIEW"?"Verify the contract and event risk with your broker.":d.state==="CLOSED"?"Check again after the next session opens.":d.state==="SAMPLE"?"Practice only.":"Wait for the next scan.";
+  refreshEvidence(d);
   $("guided-source").textContent="SOURCE · "+(sample?"SAMPLE":report?.source==="market-data"?"UNAVAILABLE":report?.source||"UNVERIFIED");
   $("guided-clock").textContent="BAR CLOSE · "+time(report?.bar_close_time);
   $("guided-confidence").textContent="EVIDENCE CONFIDENCE · "+d.confidence;
@@ -278,24 +326,9 @@ function render() {
   $("verdict-note").textContent = report
     ? "Underlying research only"
     : "Evidence comes first";
-  $("freshness").textContent = sample
-    ? "Sample data"
-    : report
-      ? fresh(report)
-        ? "Recent timestamp"
-        : "Stale / unknown"
-      : "Unverified";
   $("freshness-note").textContent = report
     ? "Latest closed bar: " + time(report.bar_close_time)
     : "Source timestamp required";
-  $("session").textContent = sample
-    ? "Simulated"
-    : regularSessionClosed() ? "Market closed" : report?.market_status === "OPEN"
-      ? "Regular hours"
-      : report
-        ? "Session unverified"
-        : "—";
-  $("session-note").textContent = report?.session_basis==="REGULAR_HOURS_ESTIMATE"?"Regular-hours estimate · source evidence required":"Provider-reported regular hours";
   $("source-label").textContent = sample
     ? "SYNTHETIC SAMPLE"
     : report
@@ -337,8 +370,9 @@ function renderOptions() {
       (optionsResult?.reason || "Checking Indian option-chain evidence.") + " Executable option contract must be independently verified.";
   } else {
     $("options-title").textContent = closed ? "Market closed — last available data only" : decision.state==="REVIEW" ? "Contract available for review" : "No verified option entry";
-    $("options-direction").textContent = v.direction;
-    $("options-reason").textContent = v.reason;
+    const aligned = decision.state==="REVIEW" || decision.state==="BIAS";
+    $("options-direction").textContent = aligned ? explainDecision(decision, report).underlying + " on the underlying" : "No confirmed direction";
+    $("options-reason").textContent = aligned ? v.reason : decision.reason;
   }
   const c = optionsResult?.candidate;
   const preview=optionsResult?.contractReview;
@@ -621,7 +655,6 @@ setInterval(() => {
   renderOptions();
   renderGuidance();
   if (report && !sample) {
-    $("freshness").textContent = fresh(report) ? "Recent timestamp" : "Stale / unknown";
     if (!fresh(report)) {
       $("verdict").textContent = regularSessionClosed() ? "Market closed" : "Data not current";
       $("verdict-note").textContent = "No new entry";

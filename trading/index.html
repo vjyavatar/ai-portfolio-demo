@@ -10,8 +10,8 @@
       content="A focused Celesys workspace for market research, transparent signal checks, risk planning and paper trading."
     />
     <link rel="canonical" href="https://celesys.ai/trading/" />
-    <link rel="stylesheet" href="/trading/desk.css?v=20261228-group" />
-    <script type="module" src="/trading/desk.js?v=20261228-studio"></script>
+    <link rel="stylesheet" href="/trading/desk.css?v=20261229-evidence" />
+    <script type="module" src="/trading/desk.js?v=20261229-evidence"></script>
     <script type="module" src="/trading/opportunities.mjs"></script>
   </head>
   <body>
@@ -111,6 +111,10 @@
             <span class="tiny-label"><span id="focus-symbol"></span> · DECISION</span>
             <strong id="guided-action" class="guided-action" role="status" aria-live="polite">WAIT — CHECKING MARKET</strong>
             <p id="guided-why">Automatic scan is starting. No entry until current evidence is confirmed.</p>
+            <dl class="evidence-summary" aria-label="Decision evidence">
+              <div><dt>Underlying</dt><dd id="guided-underlying">Checking</dd></div>
+              <div><dt>Option contract</dt><dd id="guided-contract">Unverified</dd></div>
+            </dl>
             <div class="decision-tags"><span id="guided-source">SOURCE · UNVERIFIED</span><span id="guided-clock">CLOSE · UNKNOWN</span><span id="guided-confidence">CONFIDENCE · UNAVAILABLE</span></div>
             <p id="scan-status" class="scan-status">Auto-scan starting…</p>
           </div>
@@ -118,7 +122,7 @@
             <span class="tiny-label">NEXT STEP</span>
             <p id="guided-next">Wait for the next verified scan.</p>
             <a id="decision-link" class="button primary" href="#scan-form">Change instrument ↑</a>
-            <a class="decision-link" href="#risk-section">Review risk plan →</a>
+            <a class="decision-link" href="#risk-section">Underlying risk plan →</a>
           </div>
         </section>
         <section class="metrics" aria-label="Research summary">
