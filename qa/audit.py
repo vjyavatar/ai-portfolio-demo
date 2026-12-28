@@ -120,7 +120,7 @@ def trading_probes(regions):
             for region,symbol in [('IN','RELIANCE'),('US','SPY')] if region in regions]
 
 def source_inventory():
-    routes=[];functions=[];pages={'/','/research','/today','/trading/','/options/india','/options/us'}
+    routes=[];functions=[];pages={'/','/research','/today','/trading/','/options/india','/options/us','/decide/options','/marginradar/','/india','/markets'}
     for path in sorted(ROOT.glob('*.py')):
         try:tree=ast.parse(path.read_text())
         except SyntaxError as e:
@@ -152,6 +152,13 @@ def main():
     out=Path(a.output);out.mkdir(parents=True,exist_ok=True);checks=[]
     def record(name,status,detail,**extra):checks.append(dict(name=name,status=status,detail=detail,**extra))
     pages,routes,functions=source_inventory()
+    if not a.live_data_only:
+        sections=json.loads((ROOT/'qa/sections.json').read_text())
+        owners=collections.Counter(path for group in sections.values() for path in group)
+        canonical={path for path in pages if path!='/research' and not path.startswith('/google')}
+        issues=sorted((canonical ^ set(owners)) | {path for path,count in owners.items() if count!=1})
+        record('Page ownership','FAIL' if issues else 'PASS',
+               'Review assignments: '+', '.join(issues) if issues else f'{len(canonical)} pages across {len(sections)} sections')
     for f in functions:
         if f['status']=='FAIL':record('Source '+f['file'],'UNVERIFIED',f['reason'])
     menus=json.loads(subprocess.check_output(['node','qa/menu-inventory.cjs'],cwd=ROOT,text=True))

@@ -4,40 +4,55 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="celesys-version" content="v4.63.145">
-<title>Live markets | Celesys AI</title>
+<title>Market board | Celesys AI</title>
 <meta name="description" content="US and India market board with delayed quotes, session clocks and a research score. Not financial advice.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Sora:wght@600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#0c1222;--card:#141c2f;--line:#243049;--text:#e8eef9;--muted:#93a0b8;--up:#34d399;--dn:#f87171;--gold:#fbbf24;--blue:#93c5fd}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 "IBM Plex Mono",ui-monospace,monospace}
+:root{--bg:#f2f6fa;--card:#fff;--line:#dce5ed;--text:#112b41;--muted:#496379;--up:#006b56;--dn:#ac2f40;--gold:#905700;--blue:#066658}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
 a{color:var(--blue);text-decoration:none}header,main{width:min(1120px,calc(100% - 28px));margin:0 auto}
 header{display:flex;justify-content:space-between;gap:16px;align-items:flex-end;padding:22px 0 8px}
-h1,h2,h3{font-family:Sora,sans-serif;margin:0}h1{font-size:28px;letter-spacing:-.4px}h2{font-size:16px}
-.sub{color:var(--muted);font-size:12px;max-width:640px}
-.clocks{display:flex;gap:8px;flex-wrap:wrap}.pill{border:1px solid var(--line);border-radius:999px;padding:6px 10px;font-size:11px;color:var(--muted);background:#10192b}
+h1,h2,h3{font-family:Sora,sans-serif;margin:0}h1{font-size:28px;letter-spacing:-.4px}h2{font-size:19px}
+.sub{color:var(--muted);font-size:14px;max-width:640px}
+.clocks{display:flex;gap:8px;flex-wrap:wrap}.pill{border:1px solid var(--line);border-radius:999px;padding:6px 10px;font-size:11px;color:var(--muted);background:#fff}
 .pill strong{color:var(--text);font-weight:600}.open{color:var(--up)}.shut{color:var(--gold)}
-section{margin:16px 0;padding:14px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(180deg,#141c2f,#10182a)}
+section{margin:16px 0;padding:clamp(14px,2vw,24px);border:1px solid var(--line);border-radius:14px;background:linear-gradient(180deg,#fff,#fff)}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
-.idx{padding:10px 12px;border-radius:10px;background:#0e1628;border:1px solid #1e2a44}
+.idx{padding:10px 12px;border-radius:10px;background:#f5f8fa;border:1px solid #dce5ed}
 .idx .nm{font-size:11px;color:var(--muted)}.idx .px{font-family:Sora,sans-serif;font-size:20px;margin:4px 0}
 .up{color:var(--up)}.dn{color:var(--dn)}.flat{color:var(--muted)}
 .tag{display:inline-block;margin-top:6px;font-size:10px;letter-spacing:.04em;border-radius:6px;padding:2px 6px;border:1px solid var(--line);color:var(--muted)}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}input,select,button{font:inherit;color:var(--text);background:#0e1628;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
-button{cursor:pointer;background:#1d4ed8;border-color:#1d4ed8}button.ghost{background:transparent}
-table{width:100%;border-collapse:collapse;font-size:12px}th,td{padding:8px 6px;text-align:right;border-bottom:1px solid #1e2a44}th:first-child,td:first-child{text-align:left}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}input,select,button{font:inherit;color:var(--text);background:#f5f8fa;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+button{cursor:pointer;background:#066658;border-color:#066658}button.ghost{background:transparent}
+table{width:100%;border-collapse:collapse;font-size:12px}th,td{padding:8px 6px;text-align:right;border-bottom:1px solid #dce5ed}th:first-child,td:first-child{text-align:left}
 .score{font-family:Sora,sans-serif;font-size:42px;letter-spacing:-1px}.cards{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media(max-width:800px){.cards{grid-template-columns:1fr}header{flex-direction:column;align-items:flex-start}}
 .reasons{margin:8px 0 0;padding-left:16px;color:var(--muted);font-size:12px}.warn{color:var(--gold);font-size:12px}
 footer{color:var(--muted);font-size:11px;padding-bottom:28px}
+
+.market-nav{background:white;border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;flex-wrap:wrap;gap:20px;min-height:74px;width:min(1120px,calc(100% - 28px));margin:auto;font-size:14px;font-weight:650}
+.logo{display:flex;align-items:center;gap:10px;margin-right:auto;letter-spacing:2px;color:var(--text)}
+.logo b{padding:5px 10px;background:#066c5c;color:white;border-radius:10px}
+.bar a:hover{text-decoration:underline}
+button{color:white;font-weight:600}button.ghost{color:var(--blue)}
+#screen,#watch,#sources,#options{max-width:100%;overflow-x:auto}
+label,input,select,.cards>*{min-width:0;max-width:100%}
+.idx,.tag{overflow-wrap:anywhere}
+@media(max-width:720px){.bar{gap:12px;min-height:60px;font-size:13px}.bar .logo{letter-spacing:1px}}
+
+.bar [aria-current=page]{color:#066658;text-decoration:underline;text-underline-offset:7px;text-decoration-thickness:2px}
+@media(max-width:380px){.bar{height:auto;padding:12px;gap:8px 18px}.bar .logo{width:100%}}
 </style>
 </head>
 <body>
+<div class="market-nav"><div class="bar" role="navigation" aria-label="Markets"><a href="/" class="logo"><b>C</b> CELESYS</a><a href="/markets" aria-current="page">Market board</a><a href="/india">India stocks</a></div></div>
 <header>
   <div>
-    <p class="sub">CELESYS · v4.63.145</p>
-    <h1>Live market board</h1>
-    <p class="sub">US and India quotes, session clocks, a research score, a liquid-name screener and a bounded option chain. <a href="/">Back to the workspace</a>.</p>
+    <p class="sub">MARKETS &nbsp; / &nbsp; US AND INDIA</p>
+    <h1>Market board</h1>
+    <p class="sub">Check each quote’s source and delay before comparing markets.</p>
   </div>
   <div class="clocks" id="clocks">Loading clocks…</div>
 </header>
@@ -48,7 +63,7 @@ footer{color:var(--muted);font-size:11px;padding-bottom:28px}
     <div class="grid" id="indices"></div>
   </section>
   <section>
-    <h2>Decision desk</h2>
+    <h2>Stock research</h2>
     <p class="sub">The score mixes trend, valuation, momentum and risk when those inputs exist. Missing inputs are left out. This is not a buy or sell instruction.</p>
     <form class="row" id="lookup">
       <label>Symbol <input id="symbol" value="AAPL" maxlength="24" autocomplete="off"></label>
@@ -62,28 +77,28 @@ footer{color:var(--muted);font-size:11px;padding-bottom:28px}
   <section>
     <h2>Watchlist</h2>
     <form class="row" id="watch-form">
-      <input id="watch-input" value="AAPL, MSFT, NVDA, RELIANCE.NS, TCS.NS, HDFCBANK.NS" maxlength="180">
+      <input id="watch-input" aria-label="Watchlist symbols, separated by commas" value="AAPL, MSFT, NVDA, RELIANCE.NS, TCS.NS, HDFCBANK.NS" maxlength="180">
       <button type="submit">Refresh</button>
     </form>
-    <div id="watch"></div>
+    <div id="watch" role="status"></div>
   </section>
   <section>
-    <h2>Liquid-name screener</h2>
+    <h2>Stock screener</h2>
     <p class="sub">A fixed sample of large names, sorted by the same research score. It is not the full S&amp;P 500 or Nifty 500.</p>
     <div class="row">
       <button type="button" id="screen-us">United States</button>
       <button type="button" class="ghost" id="screen-in">India</button>
     </div>
-    <div id="screen"></div>
+    <div id="screen" role="status"></div>
   </section>
   <section>
     <h2>Option chain</h2>
     <p class="sub">US chains come from Yahoo’s delayed public feed, nearest expiry, strikes around spot. India F&amp;O uses the NSE chain when that request is allowed. Angel One stays on the private desk.</p>
     <form class="row" id="opt-form">
-      <input id="opt-symbol" value="AAPL" maxlength="24">
+      <input id="opt-symbol" aria-label="Option symbol" value="AAPL" maxlength="24">
       <button type="submit">Load chain</button>
     </form>
-    <div id="options"></div>
+    <div id="options" role="status"></div>
   </section>
   <section>
     <h2>Sources and limits</h2>
@@ -142,10 +157,16 @@ async function score(symbol, region, host){
 }
 async function loadDesk(){
   $('desk').innerHTML = '';
-  await Promise.all([
+  const results=await Promise.allSettled([
     score('AAPL','US',$('desk')),
     score('RELIANCE.NS','IN',$('desk'))
   ]);
+  if(results.some(r=>r.status==='rejected')){
+    const note=document.createElement('p');
+    note.className='warn';
+    note.textContent='Some research scores are unavailable. Retry with a symbol above.';
+    $('desk').append(note);
+  }
 }
 function watchKey(){return 'celesys-live-watch';}
 async function loadWatch(){
@@ -179,17 +200,28 @@ async function loadOptions(symbol){
   const rows = (chain.rows||[]).map(row=>`<tr><td>${optLeg(row.call)}</td><td>${row.call&&row.call.open_interest!=null?vol(row.call.open_interest):'—'}</td><td>${num(row.strike)}</td><td>${optLeg(row.put)}</td><td>${row.put&&row.put.open_interest!=null?vol(row.put.open_interest):'—'}</td></tr>`).join('');
   $('options').innerHTML = `<p class="sub">${chain.provider} · ${chain.quality} · expiry ${chain.expiry||'—'} · spot ${num(chain.spot)}. ${chain.note||''}</p><table><thead><tr><th>Call bid / ask</th><th>Call OI</th><th>Strike</th><th>Put bid / ask</th><th>Put OI</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
-$('lookup').addEventListener('submit', async ev=>{ev.preventDefault();$('desk').innerHTML='';await score($('symbol').value,$('region').value,$('desk'));});
-$('watch-form').addEventListener('submit', ev=>{ev.preventDefault();localStorage.setItem(watchKey(), $('watch-input').value);loadWatch();});
-$('screen-us').addEventListener('click', ()=>loadScreen('US'));
-$('screen-in').addEventListener('click', ()=>loadScreen('IN'));
-$('opt-form').addEventListener('submit', ev=>{ev.preventDefault();loadOptions($('opt-symbol').value);});
-loadBoard().catch(err=>{$('index-note').textContent=err.message;});
-loadDesk().catch(()=>{});
-loadWatch().catch(()=>{});
-loadScreen('US').catch(()=>{});
-loadOptions('AAPL').catch(()=>{});
-setInterval(()=>{loadBoard().catch(()=>{});}, 60000);
+$('lookup').addEventListener('submit', async ev=>{ev.preventDefault();$('desk').innerHTML='';await score($('symbol').value,$('region').value,$('desk')).catch(unavailable('desk'));});
+$('watch-form').addEventListener('submit', ev=>{ev.preventDefault();localStorage.setItem(watchKey(), $('watch-input').value);loadWatch().catch(unavailable('watch'));});
+$('screen-us').addEventListener('click', ()=>loadScreen('US').catch(unavailable('screen')));
+$('screen-in').addEventListener('click', ()=>loadScreen('IN').catch(unavailable('screen')));
+$('opt-form').addEventListener('submit', ev=>{ev.preventDefault();loadOptions($('opt-symbol').value).catch(unavailable('options'));});
+function unavailable(id){
+  return ()=>{ $(id).textContent='Data unavailable. Try again shortly.'; };
+}
+function refreshBoard(){
+  loadBoard().catch(()=>{
+    $('clocks').textContent='Session clocks unavailable';
+    $('index-note').textContent='Market feed unavailable. Retrying in one minute.';
+    $('indices').replaceChildren();
+    $('sources').textContent='Source information unavailable.';
+  });
+}
+refreshBoard();
+loadDesk().catch(unavailable('desk'));
+loadWatch().catch(unavailable('watch'));
+loadScreen('US').catch(unavailable('screen'));
+loadOptions('AAPL').catch(unavailable('options'));
+setInterval(refreshBoard,60000);
 </script>
 </body>
 </html>

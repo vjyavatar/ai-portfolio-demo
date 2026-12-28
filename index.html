@@ -1171,26 +1171,34 @@ details.grp>summary{font-size:13px !important;font-weight:800 !important}
 @keyframes tscroll{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
 </style>
 <link rel="stylesheet" href="/static/premium-theme.css?v=1775315896" media="print" onload="this.media='all'">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Celesys Research and Trading Workspace","url":"https://celesys.ai/"}</script><link rel="stylesheet" href="/static/workspace.css?v=20261228-desk2"><link rel="stylesheet" href="/static/brief-market.css?v=20261012-notifications" media="print" onload="this.media='all'">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Celesys Research and Trading Workspace","url":"https://celesys.ai/"}</script><link rel="stylesheet" href="/static/workspace.css?v=20261228-groups"><link rel="stylesheet" href="/static/brief-market.css?v=20261012-notifications" media="print" onload="this.media='all'">
 </head>
 <body class="ws-unified">
 <a class="ws-skip" href="#ws-main">Skip to workspace</a>
 <aside id="ws-sidebar" class="ws-sidebar" aria-label="Main navigation">
   <button id="drawer-close" aria-label="Close navigation">×</button>
   <button class="ws-brand" data-ws-home><span class="ws-mark">C</span><span>CELESYS<small>MARKET INTELLIGENCE</small></span></button>
-  <p class="ws-nav-caption">WORKSPACE</p>
   <button class="ws-nav active" data-ws-home><span>◈</span> Overview</button>
-  <a class="ws-nav" href="/markets"><span>◉</span> Live markets</a>
-  <a class="ws-nav" href="/india"><span>₹</span> India markets</a>
-  <button class="ws-nav" data-ws-mode="stock"><span>▥</span> Stock research</button>
+  <button class="ws-nav" data-ws-directory><span>⊞</span> All tools <small id="ws-tool-count">50</small></button>
+  <p class="ws-nav-caption">RESEARCH</p>
+  <button class="ws-nav" data-ws-mode="stock">Stock brief</button>
+  <a class="ws-nav" href="/agents">Research agents</a>
+  <p class="ws-nav-caption">MARKETS</p>
+  <a class="ws-nav" href="/markets">Market board</a>
+  <a class="ws-nav" href="/india">India stocks</a>
   <p class="ws-nav-caption">DECIDE · TRADING</p>
-  <a class="ws-nav" href="/decide/options"><span>◎</span> Options decision</a>
-  <button class="ws-nav" id="ws-decide-engines" data-lock="decide"><span>◈</span> All decision engines</button>
-  <a class="ws-nav" href="/trading/" data-lock="trading"><span>▤</span> Charts &amp; paper trading</a>
-  <button class="ws-nav" data-ws-mode="trading" data-lock="trading"><span>↗</span> Setup brief</button>
-  <button class="ws-nav" data-ws-mode="options"><span>⇄</span> Chain &amp; CSV tools</button>
-  <button class="ws-nav" data-ws-directory><span>⊞</span> All tools <small id="ws-tool-count">48</small></button>
-  <p class="ws-nav-caption">TOOL LIBRARY</p><details class="ws-library"><summary>Browse by category <span>+</span></summary><div id="ws-group-links"></div></details>
+  <a class="ws-nav" href="/decide/options">Options decision</a>
+  <a class="ws-nav" href="/trading/?region=IN&amp;sym=NIFTY">Trading desk</a>
+  <button class="ws-nav" data-ws-mode="trading" data-lock="trading">Setup brief</button>
+  <button class="ws-nav" data-ws-mode="options">Chain &amp; CSV tools</button>
+  <button class="ws-nav" id="ws-decide-engines">Decision engines</button>
+  <details class="ws-nav-section"><summary class="ws-nav-section-title">Learn</summary>
+    <a class="ws-nav" href="/learn">Guides</a><a class="ws-nav" href="/methodology">Methodology</a>
+  </details>
+  <details class="ws-nav-section"><summary class="ws-nav-section-title">More from Celesys</summary>
+    <a class="ws-nav" href="/marginradar/">MarginRadar</a>
+    <a class="ws-nav" href="/about">About</a><a class="ws-nav" href="/faq">FAQ</a><a class="ws-nav" href="/contact">Contact</a>
+  </details>
   <div id="drawer-settings"></div>
   <div class="ws-sidebar-foot"><span class="ws-sidebar-monogram">C /</span>Built for considered decisions.<small>India &amp; United States<br>Research · Planning · Perspective</small></div>
 </aside>
@@ -1243,7 +1251,7 @@ details.grp>summary{font-size:13px !important;font-weight:800 !important}
   <form id="ws-search"><label>Market<select id="ws-region"><option value="US">United States · USD</option><option value="IN">India · INR</option></select></label><label class="ws-symbol-label">Symbol<input id="ws-symbol" value="AAPL" maxlength="20" required autocomplete="off" pattern="[A-Za-z][A-Za-z0-9.\-]{0,19}" placeholder="AAPL or RELIANCE"></label><button type="button" id="ws-dictate" class="ws-mic" aria-label="Speak a stock symbol">Mic</button><button id="ws-run" class="ws-primary">Quick stock brief <span>↗</span></button></form><div class="ws-examples" id="ws-examples"></div><p id="ws-status" class="ws-status" role="status" aria-live="polite">Choose a market and symbol. Research runs when you request it.</p><button id="ws-manual-plan" type="button" class="ws-text-button">Open position calculator →</button></div></details>
 
   <section id="tw-panel" class="ws-panel" hidden><details id="tw-disclosure"><summary><span><small class="ws-eyebrow">YOUR WATCHLIST</small><strong>Follow the setup. Keep the context.</strong></span></summary><p>Add up to six symbols. Review five-minute research updates with optional voice alerts. Scans stop when you leave this workspace or hide the tab. No orders are placed.</p><p id="tw-feed-status" class="ws-muted" role="status">Checking data connections…</p><button id="tw-feed-refresh" type="button">Check connections</button><div class="tw-controls"><label>Watchlist market<select id="tw-region"><option value="US">United States</option><option value="IN">India</option></select></label><label>Watchlist<input id="tw-symbols" value="SPY, QQQ, AAPL" maxlength="125"></label><button id="tw-once">Scan once</button><button id="tw-start" class="ws-primary">Start five-minute scans</button><button id="tw-stop">Stop</button><label><input type="checkbox" id="tw-voice"> Speak candidate changes</label></div><p id="tw-status" role="status">Choose your watchlist and start. No background scan is running.</p><div class="ws-table-wrap"><table><caption>Underlying research only. Option contracts need their own quote, liquidity, expiry and risk checks.</caption><thead><tr><th>Symbol</th><th>Price &amp; closed bars</th><th>Assessment &amp; evidence</th><th>Source time</th><th>Next check</th></tr></thead><tbody id="tw-rows"></tbody></table></div><details><summary>Strategy and validation limits</summary><p>EMA 9/20 + session VWAP, a close beyond the prior three bars, relative volume ≥ 1.2×, ATR extension and current-quote alignment. At least 21 closed five-minute bars are required, so this strategy does not cover the first 105 minutes. No audited win rate or verified event calendar is available. This is a research filter, not a proven “top strategy.”</p></details><details><summary>Verified access for protected provider connections</summary><p>Use the email entered in the original analysis form above. Codes are sent only after the operator configures email delivery.</p><div class="tw-controls"><button id="tw-send-code">Send sign-in code</button><label>Eight-digit code<input id="tw-code" inputmode="numeric" autocomplete="one-time-code" maxlength="8"></label><button id="tw-confirm-code">Verify code</button><button id="tw-signout">Sign out</button></div><p id="tw-auth-status" role="status">Checking sign-in availability…</p></details></details></section>
-  <section id="ws-directory" class="ws-panel" hidden><div class="ws-section-heading"><div><p class="ws-eyebrow">EVERY ENGINE, WITH A PURPOSE</p><h2>Find the right tool</h2></div><button id="ws-directory-close">Close directory ×</button></div><label class="ws-filter">Search tools<input id="ws-tool-search" type="search" placeholder="Try valuation, journal, options, smart money…"></label><p id="ws-directory-count" class="ws-muted" role="status"></p><div id="ws-tool-grid" class="ws-tool-grid"></div></section>
+  <section id="ws-directory" class="ws-panel" hidden><div class="ws-section-heading"><div><h2>Browse by task</h2></div><button id="ws-directory-close">Close directory ×</button></div><div id="tool-filters" role="group" aria-label="Tool category"></div><label class="ws-filter">Search tools<input id="ws-tool-search" type="search" placeholder="Try valuation, journal, options, smart money…"></label><p id="ws-directory-count" class="ws-muted" role="status"></p><div id="ws-tool-grid" class="ws-tool-grid"></div></section>
   <section id="ws-embedded" class="ws-panel" hidden><div class="ws-section-heading"><h2>Today’s setups</h2><button id="ws-embedded-close">Close workspace ×</button></div><iframe id="ws-today-frame" title="Existing Celesys today’s setups" loading="lazy" referrerpolicy="same-origin"></iframe></section>
   <section id="ws-results" hidden aria-label="Research results"><div class="ws-section-heading"><div><p id="ws-result-meta" class="ws-eyebrow"></p><h2 id="ws-result-title"></h2></div><div class="ws-result-actions"><button id="ws-read">Read summary</button><button id="ws-stop">Stop voice</button><button id="ws-export">Export brief</button></div></div><div id="ws-brief-grid" class="ws-brief-grid"></div></section>
   <section id="ws-options" class="ws-panel" hidden><div class="ws-section-heading"><div><p class="ws-eyebrow">CALLS · STRIKES · PUTS</p><h2>The options desk</h2></div><span id="ws-chain-expiry" class="ws-badge">No snapshot loaded</span></div><p id="ws-chain-meta" class="ws-muted"></p><div class="ws-table-wrap" tabindex="0" aria-label="Scrollable option chain"><table><caption>Provider snapshot. Select a contract to prepare a manual trade plan.</caption><thead><tr><th>Call OI</th><th>Call bid / ask</th><th>Call IV %</th><th>Strike</th><th>Put IV %</th><th>Put bid / ask</th><th>Put OI</th><th>Plan</th></tr></thead><tbody id="ws-chain-rows"></tbody></table></div><p class="ws-muted">No verified quote times means freshness is unverified. OI does not identify buyer intent. Confirm contract deliverables and prices with your broker.</p>
@@ -3057,7 +3065,7 @@ Think of this as your <strong>daily briefing from a fund manager's desk</strong>
 <button class="btt" id="bttBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Back to top">&#8593; Top</button>
 
 <link rel="stylesheet" href="/static/celesys-ds.css?v=1778612666" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="/static/workspace.css?v=20261228-desk2">
+<link rel="stylesheet" href="/static/workspace.css?v=20261228-groups">
 <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
 <script src="/static/app.min.js?v=20261123-home" defer></script>
 <script src="/static/premium-override.js?v=20261012-atelier" defer></script>
@@ -3110,9 +3118,9 @@ function pwaInstall(){
 }
 </script>
 <script src="/static/workspace-core.js?v=20261012-options-ticket" defer></script>
-<script src="/static/workspace.js?v=20261228-desk2" defer></script>
-<script src="/static/live-board.js?v=20261228-desk2" defer></script>
-<script src="/static/home-desk.js?v=20261228-desk2" defer></script>
+<script src="/static/workspace.js?v=20261228-groups" defer></script>
+<script src="/static/live-board.js?v=20261228-groups" defer></script>
+<script src="/static/home-desk.js?v=20261228-groups" defer></script>
 <script src="/static/brief-market.js?v=20261012-notifications" defer></script>
 <script src="/static/trading-watch.js?v=20261013-free-chains" defer></script>
 </body>

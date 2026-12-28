@@ -76,6 +76,10 @@ test('desktop homepage shows both search and email on arrival',async({page})=>{
  await page.locator('#market-fold > summary').click();
  await openNav(page);
  await expect(page.locator('#ws-sidebar')).toBeVisible();
+ const learn=page.locator('#ws-sidebar summary').filter({hasText:'Learn'});
+ await learn.click();
+ await expect(page.locator('#ws-sidebar a[href="/learn"]')).toBeVisible();
+ await learn.click();
  await page.locator('#drawer-close').click();
  await expect(page.locator('#ws-sidebar')).toBeHidden();
  await expect(page.locator('.home-tries [data-try="AAPL"]')).toBeVisible();
@@ -95,6 +99,10 @@ test('mobile homepage keeps the original analysis form usable',async({page})=>{
  await page.locator('#market-fold > summary').click();
  await openNav(page);
  await expect(page.locator('#ws-sidebar')).toBeVisible();
+ const learn=page.locator('#ws-sidebar summary').filter({hasText:'Learn'});
+ await learn.click();
+ await expect(page.locator('#ws-sidebar a[href="/learn"]')).toBeVisible();
+ await learn.click();
  await page.locator('#drawer-close').click();
  await expect(page.locator('#ws-sidebar')).toBeHidden();
  await page.screenshot({path:'qa-output/home-mobile.png',fullPage:true});

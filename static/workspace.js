@@ -70,12 +70,12 @@ function setMode(next,home=false,quick=false){
  if(mode==='trading'){$('ws-main').insertBefore($('tw-panel'),$('ws-quick-controls'));$('ws-market-context').hidden=!$('ws-event-mount').textContent.trim();}
  document.body.classList.remove('ws-nav-open');$('ws-menu-toggle').setAttribute('aria-expanded','false');
 }
-function showDirectory(){stopWatch();invalidate();clearSurface();pageHeading('Your tool library','Every existing engine, organised around the question you want to answer.');renderDirectory();$('ws-directory').hidden=false;navState('library');document.querySelectorAll('#ws-sidebar [data-ws-directory]').forEach(b=>{b.classList.add('active');b.setAttribute('aria-pressed','true');});$('ws-directory').scrollIntoView({block:'start'});$('ws-tool-search').focus();document.body.classList.remove('ws-nav-open');$('ws-menu-toggle').setAttribute('aria-expanded','false');}
+function showDirectory(category='All'){activeCategory=typeof category==='string'?category:'All';$('ws-tool-search').value='';stopWatch();invalidate();clearSurface();pageHeading('Your tool library','Choose a task or search across your tools.');renderDirectory();$('ws-directory').hidden=false;navState('library');document.querySelectorAll('#ws-sidebar [data-ws-directory]').forEach(b=>{b.classList.add('active');b.setAttribute('aria-pressed','true');});$('ws-directory').scrollIntoView({block:'start'});$('ws-tool-search').focus();document.body.classList.remove('ws-nav-open');$('ws-menu-toggle').setAttribute('aria-expanded','false');}
 function user(){return {role:window._userRole,premium:window._isPremiumUser,dream:window._isDreamUser};}
 function account(){ $('account-fields').hidden=false;$('ws-account').hidden=false;$('ws-account-toggle').setAttribute('aria-expanded','true');$('account-fields').scrollIntoView({block:'center'});$('email')?.focus();}
 function openTool(t){if(!core.canOpen(t.group,t.tab,user())){status(t.label+' uses your existing account access. Enter your account above to continue.',true);account();return;}
  if(t.tab==='_active'){stopWatch();syncContext();if(window.switchDEMode)window.switchDEMode('activetrading');return;}
- if(t.tab==='_today'){stopWatch();clearSurface();$('ws-embedded').hidden=false;$('ws-today-frame').src='/today?email='+encodeURIComponent(window._verifiedEmail||'');$('ws-directory').hidden=true;$('ws-embedded').scrollIntoView({block:'start'});return;}
+ if(t.tab==='_today'){stopWatch();clearSurface();$('ws-welcome').hidden=true;$('ws-embedded').hidden=false;$('ws-today-frame').src='/today?email='+encodeURIComponent(window._verifiedEmail||'');$('ws-directory').hidden=true;$('ws-embedded').scrollIntoView({block:'start'});return;}
  if(['quick','analysis','dcf','equity'].includes(t.tab)&&!window._stockData){status('Generate a full report first to populate '+t.label+'. Your symbol is filled in below.',true);syncContext();account();return;}
  stopWatch();invalidate();clearSurface();syncContext();navState(null);$('ws-welcome').hidden=true;$('ws-start-cards').hidden=true;$('ws-directory').hidden=true;$('ws-options').hidden=true;$('ws-plan').hidden=true;
  const rpt=$('report');if(rpt){rpt.classList.add('show');rpt.style.setProperty('display','block','important');}const bar=$('mainTabBar');if(bar){bar.classList.remove('tab-bar-hidden');bar.style.display='flex';}
@@ -84,7 +84,52 @@ function openTool(t){if(!core.canOpen(t.group,t.tab,user())){status(t.label+' us
  const g=window.TAB_GROUPS[t.group];const buttons=[...document.querySelectorAll('#groupSubNav button')];const visible=buttons.some(b=>(b.getAttribute('onclick')||'').includes("'"+t.tab+"'"));
  if((g.tabs.length===1||visible)&&!(t.group==='trading'&&window._userRole==='trading'))window.switchTab(t.tab);
  $('ws-legacy-context').hidden=false;$('ws-legacy-group').textContent=groupNames[t.group];$('ws-legacy-title').textContent=t.label;$('ws-legacy-help').textContent=t.description;$('ws-breadcrumb').textContent=groupNames[t.group]+' / '+t.label;status('Opened '+t.label+'. Existing account permissions and engine rules apply.');$('ws-legacy-context').scrollIntoView({block:'start'});document.body.classList.remove('ws-nav-open');}
-function renderDirectory(){const q=$('ws-tool-search').value.toLowerCase().trim(),matches=tools.filter(t=>(t.label+' '+t.description+' '+groupNames[t.group]).toLowerCase().includes(q));$('ws-directory-count').textContent=matches.length+' of '+tools.length+' tools · Account restrictions are shown before opening.';$('ws-tool-grid').replaceChildren();for(const t of matches){const b=element('button',undefined,'ws-tool');const allowed=core.canOpen(t.group,t.tab,user());b.append(element('small',groupNames[t.group]+(allowed?'':' · Account access')),element('strong',t.label),element('span',t.description));b.addEventListener('click',()=>openTool(t));$('ws-tool-grid').append(b);}}
+// Group by task without changing the underlying access rules or routing keys.
+const categories={
+ 'Research':'quick analysis dcf equity compare decision fundadashboard analyst stockintel valreport moat structural aiassist',
+ 'Markets':'tomorrowbrief positioning indices daily newsimpact assets movers smv3 smartmoney',
+ 'Decide':'engines toptrades intraday highprob optionspulse tradeticket trades smarttrades backtest journal intradayopt _active _today',
+ 'Invest':'topinvest mchunter diamond proscan etfscanner reports pms dreamportfolio multibagger momentumradar microcap scanner scanner360',
+ 'Learn & tools':'finance education'
+};
+const byTask=new Map();
+for(const [name,keys] of Object.entries(categories)){
+ for(const key of keys.split(' '))byTask.set(key,name);
+}
+let activeCategory='All';
+const taskFor=t=>byTask.get(t.tab)||'Learn & tools';
+function renderDirectory(){
+ const q=$('ws-tool-search').value.toLowerCase().trim();
+ const matches=tools.filter(t=>(activeCategory==='All'||activeCategory===taskFor(t))&&
+   [t.label,t.description,groupNames[t.group],taskFor(t)].join(' ').toLowerCase().includes(q));
+ const filters=$('tool-filters');
+ filters.replaceChildren();
+ for(const name of ['All',...Object.keys(categories)]){
+  const button=element('button',name);
+  button.type='button';
+  button.setAttribute('aria-pressed',String(activeCategory===name));
+  button.addEventListener('click',()=>{
+   activeCategory=name;
+   renderDirectory();
+   filters.querySelector?.('[aria-pressed=true]')?.focus();
+  });
+  filters.append(button);
+ }
+ $('ws-directory-count').textContent=matches.length?matches.length+' of '+tools.length+' tools':'No matches. Select All or try another search.';
+ const grid=$('ws-tool-grid');
+ grid.replaceChildren();
+ for(const name of Object.keys(categories)){
+  for(const t of matches.filter(tool=>taskFor(tool)===name)){
+   const b=element('button',undefined,'ws-tool');
+   const allowed=core.canOpen(t.group,t.tab,user());
+   b.dataset.tool=t.tab;
+   b.append(element('small',name+(allowed?'':' · Account access')),element('strong',t.label),element('span',t.description));
+   b.addEventListener('click',()=>openTool(t));
+   grid.append(b);
+  }
+ }
+}
+
 function briefCard(title,text){const a=element('article',undefined,'ws-brief-card');a.append(element('h3',title));if(text)a.append(element('p',text));return a;}
 function renderBrief(b){lastBrief=b;$('ws-results').hidden=false;$('ws-result-title').textContent=b.symbol+' · '+(mode==='stock'?'Stock research':'Trading setup');$('ws-result-meta').textContent=(b.engine||'CELESYS ENGINE')+' · '+b.region+' · Retrieved '+new Date(b.generated_at*1000).toLocaleTimeString();const assessment=briefCard('01 / ASSESSMENT',b.assessment);assessment.append(element('small',mode==='trading'?'Original engine snapshot · quote freshness unverified. The auto-updating market panel above is a separate check.':'Original engine output. Review the gaps below; retrieval time is not quote time.'));if(mode==='trading'&&b.risk_note){assessment.append(element('p',b.risk_note,'ws-muted'));}const evidence=briefCard('02 / EVIDENCE');
  const facts=b.evidence||[];function addFact(e,host){const row=element('div',undefined,'ws-evidence-row');row.append(element('span',e.label.replaceAll('_',' ')),element('strong',fmt(e.value)));host.append(row);const source=element('small',e.source+' · '+(e.source_time?new Date(e.source_time*1000).toLocaleString():'Source time not supplied'));host.append(source);}
@@ -101,7 +146,7 @@ $('ws-manual-plan').addEventListener('click',()=>{$('ws-plan').hidden=false;$('w
 $('ws-plan-form').addEventListener('submit',e=>{e.preventDefault();try{const v={capital:Number($('ws-capital').value),risk:Number($('ws-risk').value),entry:Number($('ws-entry').value),stop:Number($('ws-sl').value),target:Number($('ws-target').value),multiplier:Number($('ws-multiplier').value)};const p=core.sizePlan(v),currency=$('ws-region').value==='IN'?'INR':'USD';planText=context().symbol+' · Manual long-position plan · '+currency+'\n'+p.lots+' lots/contracts · '+p.units+' units\nEntry '+fmt(v.entry)+' · Stop '+fmt(v.stop)+' · Target '+fmt(v.target)+' · Multiplier '+v.multiplier+'\nCapital required / full cost exposure: '+fmt(p.cost)+'\nPlanned loss at stop: '+fmt(p.plannedRisk)+' · Risk budget: '+fmt(p.budget)+'\nPlanned reward/risk: '+fmt(p.rr)+'\n'+(p.lots===0?'No position fits these constraints.':'Verify current prices, contract details and fees in your broker. No order has been sent.');$('ws-plan-result').textContent=planText;$('ws-copy-plan').disabled=p.lots===0;}catch(error){$('ws-plan-result').textContent=error.message;$('ws-copy-plan').disabled=true;}});
 $('ws-plan-form').addEventListener('input',()=>{$('ws-copy-plan').disabled=true;planText='';$('ws-plan-result').textContent='Inputs changed. Recalculate your plan.';});$('ws-copy-plan').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(planText);$('ws-plan-result').textContent=planText+'\nCopied for your review.';}catch(e){$('ws-plan-result').textContent=planText+'\nCopy unavailable. Select and copy the text above.';}});
 $('ws-import-file').addEventListener('change',async e=>{const file=e.target.files[0],expiry=$('ws-import-expiry').value;if(!file)return;if(!/^\d{4}-\d{2}-\d{2}$/.test(expiry)){status('Enter the expiry represented by this single-expiry CSV first.',true);e.target.value='';return;}if(file.size>1000000){status('Choose a CSV smaller than 1 MB.',true);return;}invalidate();const id=version,c=context();try{const rows=core.parseCSV(await file.text());if(id!==version)return;renderChain({rows,source:'Your imported CSV',imported:true,status:'SNAPSHOT',freshness:'IMPORTED_NOT_LIVE',expiry,symbol:c.symbol,region:c.region,message:'Imported snapshot for '+c.symbol+'. Symbol and expiry are user-supplied. This is not a live feed.'});}catch(error){status(error.message,true);}finally{e.target.value='';}});
-$('ws-search').addEventListener('submit',run);$('ws-region').addEventListener('change',()=>{$('ws-capital').value='';setMode(mode);$('ws-symbol').value=$('ws-region').value==='IN'?(mode==='stock'?'RELIANCE':'NIFTY'):(mode==='stock'?'AAPL':'SPY');});$('ws-symbol').addEventListener('input',()=>{invalidate();status('Symbol changed. Run a new request.');});document.querySelectorAll('[data-ws-mode]').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.wsMode,false,!!b.closest('#ws-quick-controls'))));document.querySelectorAll('[data-ws-home]').forEach(b=>b.addEventListener('click',()=>setMode('stock',true)));document.querySelectorAll('[data-ws-directory]').forEach(b=>b.addEventListener('click',showDirectory));$('ws-embedded-close').addEventListener('click',()=>{$('ws-embedded').hidden=true;$('ws-today-frame').removeAttribute('src');});$('ws-directory-close').addEventListener('click',()=>setMode('stock',true));$('ws-tool-search').addEventListener('input',renderDirectory);$('ws-voice-toggle').addEventListener('click',toggleVoice);$('ws-read').addEventListener('click',readSummary);$('ws-stop').addEventListener('click',()=>{if(window._voiceEnabled)toggleVoice();else stopVoice();});$('ws-dictate').addEventListener('click',dictate);$('ws-theme').addEventListener('click',()=>{const theme=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=theme;try{localStorage.setItem('theme',theme);}catch(e){}});$('ws-account-toggle').addEventListener('click',()=>{
+$('ws-search').addEventListener('submit',run);$('ws-region').addEventListener('change',()=>{$('ws-capital').value='';setMode(mode);$('ws-symbol').value=$('ws-region').value==='IN'?(mode==='stock'?'RELIANCE':'NIFTY'):(mode==='stock'?'AAPL':'SPY');});$('ws-symbol').addEventListener('input',()=>{invalidate();status('Symbol changed. Run a new request.');});document.querySelectorAll('[data-ws-mode]').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.wsMode,false,!!b.closest('#ws-quick-controls'))));document.querySelectorAll('[data-ws-home]').forEach(b=>b.addEventListener('click',()=>setMode('stock',true)));document.querySelectorAll('[data-ws-directory]').forEach(b=>b.addEventListener('click',showDirectory));$('ws-embedded-close').addEventListener('click',()=>showDirectory(activeCategory));$('ws-directory-close').addEventListener('click',()=>setMode('stock',true));$('ws-tool-search').addEventListener('input',renderDirectory);$('ws-voice-toggle').addEventListener('click',toggleVoice);$('ws-read').addEventListener('click',readSummary);$('ws-stop').addEventListener('click',()=>{if(window._voiceEnabled)toggleVoice();else stopVoice();});$('ws-dictate').addEventListener('click',dictate);$('ws-theme').addEventListener('click',()=>{const theme=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=theme;try{localStorage.setItem('theme',theme);}catch(e){}});$('ws-account-toggle').addEventListener('click',()=>{
  if(document.body.classList.contains('home-focus')||$('account-fields').hidden||$('ws-account').hidden){account();return;}
  $('account-fields').hidden=true;$('ws-account-toggle').setAttribute('aria-expanded','false');
  if(mode!=='stock')$('ws-account').hidden=true;
@@ -115,33 +160,9 @@ $('btn')?.addEventListener('click',()=>{if(!$('ticker').value.trim())return;setL
 if(window.MutationObserver&&$('report')){let wasShown=$('report').classList.contains('show');document.addEventListener('celesys:report-ready',()=>{wasShown=$('report').classList.contains('show');$('ws-return-report').hidden=!wasShown;if(wasShown){$('ws-quick-controls').open=false;restoreReport();}});new MutationObserver(()=>{const shown=$('report').classList.contains('show');$('ws-return-report').hidden=!shown;if(shown&&!wasShown){$('ws-quick-controls').open=false;restoreReport();}wasShown=shown;}).observe($('report'),{attributes:true,attributeFilter:['class']});}
 const events=$('eventAlertArea');if(events){$('ws-event-mount').append(events);const updateEvents=()=>{$('ws-market-context').hidden=mode!=='trading'||$('tw-panel').hidden||!$('ws-event-mount').textContent.trim();};updateEvents();if(window.MutationObserver)new MutationObserver(updateEvents).observe($('ws-event-mount'),{childList:true,subtree:true,characterData:true});}
 
-const legacySearch=document.querySelector('.hero > .icard');if(legacySearch)$('ws-legacy-search').append(legacySearch);$('ws-tool-count').textContent=tools.length;// Group the existing catalog by user intent without removing any underlying tool.
-const navSections=[
-  {title:'Research & invest',groups:['research','decide','dream','moat','structural']},
-  {title:'Trade & monitor',groups:['trading','intradayopt','scanner360','markets','movers']},
-  {title:'Utilities',groups:['tools']}
-];
-for(const section of navSections){
-  const sectionEl=element('details',undefined,'ws-nav-section');
-  sectionEl.open=section.title==='Research & invest';
-  const summary=element('summary',section.title,'ws-nav-section-title');
-  sectionEl.append(summary);
-  for(const group of section.groups){
-    const name=groupNames[group];
-    const btn=group==='decide'?$('ws-decide-engines'):element('button',name,'ws-nav ws-nav-sub');
-    btn.type='button';
-    btn.addEventListener('click',()=>{
-      $('ws-tool-search').value='';
-      showDirectory();
-      $('ws-tool-search').value=name;
-      renderDirectory();
-      document.body.classList.remove('ws-nav-open');
-      $('ws-menu-toggle').setAttribute('aria-expanded','false');
-    });
-    if(group!=='decide')sectionEl.append(btn);
-  }
-  $('ws-group-links').append(sectionEl);
-}window._voiceEnabled=false;window.CelesysWorkspace={setMode,showDirectory,openTool,openAccount:account,tools};setMode('stock',true);const params=new URLSearchParams(location.search);if(params.get('region')==='IN'&&/^[A-Z][A-Z0-9-]{0,19}$/.test(params.get('sym')||'')&&$('ticker')){
+const legacySearch=document.querySelector('.hero > .icard');if(legacySearch)$('ws-legacy-search').append(legacySearch);$('ws-tool-count').textContent=tools.length;
+$('ws-decide-engines').addEventListener('click',()=>showDirectory('Decide'));
+window._voiceEnabled=false;window.CelesysWorkspace={setMode,showDirectory,openTool,openAccount:account,tools};setMode('stock',true);const params=new URLSearchParams(location.search);if(params.get('region')==='IN'&&/^[A-Z][A-Z0-9-]{0,19}$/.test(params.get('sym')||'')&&$('ticker')){
   $('ticker').value=params.get('sym');
 }
 if(params.get('sym')){$('ws-symbol').value=params.get('sym').slice(0,20).toUpperCase();if(['IN','US'].includes(params.get('region')))$('ws-region').value=params.get('region');examples();}
