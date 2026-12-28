@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
 
 from live_markets import service
@@ -76,3 +76,29 @@ def live_options(symbol: str = "AAPL", region: str = ""):
 @router.get("/api/live/ticker")
 def live_ticker():
     return service.ticker_payload()
+
+
+@router.get("/india", response_class=HTMLResponse)
+def india_page():
+    return HTMLResponse(_PAGE.with_name("india.html").read_text(encoding="utf-8"))
+
+
+@router.post("/api/live/india/research")
+def india_research(request: Request, symbol: str, series: str = "quote"):
+    """Restricted to a verified researcher with explicit display permission."""
+    import os
+    from fastapi import HTTPException
+    from secure_access import origin_check, require_user, throttle
+    from .nse_mcp import research
+    origin_check(request)
+    user = require_user()
+    allowed = os.getenv("CELESYS_NSE_RESEARCH_EMAIL", "").strip().casefold()
+    if not allowed or user["email"].casefold() != allowed or os.getenv("CELESYS_NSE_DISPLAY_AUTHORIZED") != "true":
+        raise HTTPException(403, "NSE research is not enabled for this account.")
+    throttle(request)
+    try:
+        from fastapi.encoders import jsonable_encoder
+        from fastapi.responses import JSONResponse
+        return JSONResponse(jsonable_encoder(research(symbol, series)), headers={"Cache-Control": "private, no-store"})
+    except Exception as exc:
+        raise HTTPException(502, "No verified NSE research snapshot available.") from exc
