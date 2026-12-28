@@ -10,7 +10,7 @@
       content="A focused Celesys workspace for market research, transparent signal checks, risk planning and paper trading."
     />
     <link rel="canonical" href="https://celesys.ai/trading/" />
-    <link rel="stylesheet" href="/trading/desk.css?v=20261228-studio" />
+    <link rel="stylesheet" href="/trading/desk.css?v=20261228-group" />
     <script type="module" src="/trading/desk.js?v=20261228-studio"></script>
     <script type="module" src="/trading/opportunities.mjs"></script>
   </head>
@@ -23,27 +23,42 @@
           >CELESYS<span class="brand-sub">MARKET INTELLIGENCE</span></span
         ></a
       >
-      <div class="workspace-label">YOUR WORKSPACE</div>
-      <nav aria-label="Trading workspace">
-        <a class="nav-active" href="#main"><span>◈</span> Trading desk</a
-        ><a href="#agent-section"><span>◎</span> Market checks</a
-        ><a href="#risk-section"><span>◇</span> Risk planner</a
-        ><a href="#journal-section"><span>▤</span> Paper journal</a>
-      <a href="/decide/options">Decide · India options</a><a href="/agents">Agent research briefs</a><a href="/options/india">India option chain</a><a href="/options/us">US option chain</a><a href="/learn">Learning guides</a></nav>
+      <nav aria-label="Decide" class="decide-nav">
+        <div class="workspace-label">DECIDE</div>
+        <a class="nav-active" aria-current="page" href="#main">Trading desk</a>
+        <a href="/decide/options">India options</a>
+      </nav>
+      <details class="desk-links">
+        <summary>Desk tools</summary>
+        <nav aria-label="Desk tools">
+          <a href="#agent-section">Market checks</a>
+          <a href="#risk-section">Risk planner</a>
+          <a href="#journal-section">Paper journal</a>
+          <a href="#notifications-section">Notifications</a>
+        </nav>
+      </details>
+      <details class="desk-links">
+        <summary>Research &amp; guides</summary>
+        <nav aria-label="Research and guides">
+          <a href="/india">India stocks</a>
+          <a href="/options/india">India option chain</a>
+          <a href="/options/us">US option chain</a>
+          <a href="/agents">Agent briefs</a>
+          <a href="/learn">Learning guides</a>
+        </nav>
+      </details>
       <div class="side-bottom">
         <div class="side-note">
           <span class="tiny-label">EXECUTION MODE</span
           ><strong><i class="dot"></i> Research & paper</strong>
-          <p>Your capital stays with you.<br />No brokerage connection.</p>
+          <p>Simulated trades only.<br />No orders are sent.</p>
         </div>
-        <a href="/research">← All Celesys research</a
-        ><a href="#notifications-section">Notification center ↗</a>
       </div>
     </aside>
     <div class="shell">
       <header class="topbar">
         <div>
-          <a class="crumb" href="/india?mode=trading">INDIA MARKETS</a
+          <span class="crumb">DECIDE</span
           ><span class="slash">/</span>Trading desk
         </div>
         <div class="top-right">
@@ -54,7 +69,7 @@
       <main id="main">
         <section class="intro">
           <div>
-            <div class="eyebrow">DECIDE &nbsp; / &nbsp; MARKET RESEARCH</div>
+            <div class="eyebrow">INDIA &nbsp; / &nbsp; UNITED STATES</div>
             <h1>Trading Desk</h1>
             <p>Select a symbol to check the setup and its evidence.</p>
           </div>

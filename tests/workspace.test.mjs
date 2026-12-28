@@ -134,3 +134,37 @@ test('Intraday Setups and Micro-Cap Hunter preserve their existing dream rendere
   assert.equal(core.canOpen('decide',tab,{role:'admin',dream:true,premium:true}),true);
  }
 });
+
+test('each tool has exactly one task, filters preserve all destinations and clear stale searches',async()=>{
+ const a=setup(),ws=a.context.CelesysWorkspace;
+ ws.showDirectory();
+ const grid=a.get('ws-tool-grid'),filters=a.get('tool-filters');
+ const all=grid.children.map(el=>el.dataset.tool);
+ const found=[];
+ for(const label of ['Research','Markets','Decide','Invest','Learn & tools']){
+  await filters.children.find(el=>el.textContent===label).emit('click');
+  assert.ok(grid.children.length>0);
+  found.push(...grid.children.map(el=>el.dataset.tool));
+ }
+ assert.equal(new Set(found).size,50);
+ assert.deepEqual(found.sort(),all.sort());
+ a.get('ws-tool-search').value='invalid';
+ await a.get('ws-decide-engines').emit('click');
+ assert.equal(a.get('ws-tool-search').value,'');
+ assert.ok(grid.children.some(el=>el.dataset.tool==='engines'));
+ assert.ok(!grid.children.some(el=>el.dataset.tool==='education'));
+});
+
+test('closing daily setups restores the selected tool category',async()=>{
+ const a=setup(),ws=a.context.CelesysWorkspace;
+ a.context._userRole='full';a.context._isDreamUser=true;
+ ws.showDirectory('Decide');
+ const count=a.get('ws-tool-grid').children.length;
+ ws.openTool(ws.tools.find(t=>t.tab==='_today'));
+ assert.equal(a.get('ws-embedded').hidden,false);
+ assert.equal(a.get('ws-welcome').hidden,true);
+ await a.get('ws-embedded-close').emit('click');
+ assert.equal(a.get('ws-embedded').hidden,true);
+ assert.equal(a.get('ws-directory').hidden,false);
+ assert.equal(a.get('ws-tool-grid').children.length,count);
+});

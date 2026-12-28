@@ -1,0 +1,8 @@
+{
+  "Research": ["/", "/agents"],
+  "Markets": ["/markets", "/india"],
+  "Decide": ["/decide/options", "/trading/", "/options/india", "/options/us", "/trading-next/", "/today"],
+  "Learn": ["/learn", "/learn/how-to-read-option-chain", "/learn/open-interest-and-pcr", "/learn/paper-trading-checklist", "/methodology"],
+  "Products": ["/marginradar/"],
+  "Company": ["/about", "/contact", "/faq", "/privacy", "/terms", "/disclaimer"]
+}

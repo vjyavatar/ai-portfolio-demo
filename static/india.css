@@ -64,3 +64,6 @@ form label{font-size:14px;color:#466377}#symbol{background:#f5f8fa;border-color:
 #links{justify-content:flex-start;gap:20px}#detail{background:#006d64;color:white;border-radius:10px;padding:11px 14px}
 #connector{font-size:14px}#connector code{overflow-wrap:anywhere}
 @media(max-width:720px){.bar time{display:none}.bar{gap:12px;height:60px}.bar a{font-size:13px}.bar .logo{letter-spacing:1px}main{padding-top:16px}#pillars{grid-template-columns:1fr 1fr;gap:7px}#pillars details{padding:9px}#pillars summary{font-size:13px}.strip strong{font-size:17px}.strip div{font-size:13px}#summary{margin-top:12px}form{padding:10px;gap:6px}form label{display:none}#compare-grid span{padding:8px 4px;font-size:13px}#chips button{font-size:13px}#links{gap:12px}.hero strong{font-size:30px}}
+
+.bar [aria-current=page]{color:#066658;text-decoration:underline;text-underline-offset:7px;text-decoration-thickness:2px}
+@media(max-width:380px){.bar{height:auto;padding:12px;gap:8px 18px}.bar .logo{width:100%}}

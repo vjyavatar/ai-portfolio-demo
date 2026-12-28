@@ -2,12 +2,12 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>India • Stock research and trading | Celesys</title>
-<link rel="stylesheet" href="/static/india.css?v=studio">
+<link rel="stylesheet" href="/static/india.css?v=markets2">
 <script type="module" src="/static/india.js?v=studio"></script></head>
 <body>
-<header><div class="bar"><a href="/" class="logo"><b>C</b> CELESYS</a><a href="/decide/options">Options</a><a href="/trading/?region=IN&sym=NIFTY">Trading desk</a><time id="time"></time></div></header>
+<header><div class="bar" role="navigation" aria-label="Markets"><a href="/" class="logo"><b>C</b> CELESYS</a><a href="/markets">Market board</a><a href="/india" aria-current="page">India stocks</a><time id="time"></time></div></header>
 <main>
-<div class="row"><div><small>CELESYS &nbsp; / &nbsp; INDIA</small><h1>India markets</h1></div><nav><button id="research">Stock research</button><button id="trading">Trading</button></nav></div>
+<div class="row"><div><small>MARKETS &nbsp; / &nbsp; INDIA</small><h1>India markets</h1></div><nav><button id="research">Stock research</button><button id="trading">Session view</button></nav></div>
 <form><label for="symbol">NSE symbol</label><input id="symbol" required maxlength="20" pattern="[a-zA-Z][a-zA-Z0-9\-]{0,19}" autocomplete="off" placeholder="RELIANCE"><button>View snapshot</button></form>
 <div id="chips" class="row"></div><div id="pinned" hidden><span id="pinned-name"></span><button id="clear-pin">Clear ×</button></div>
 <p id="status" role="status"></p>
@@ -27,7 +27,7 @@
 </section><section><small>PRICE CONTEXT</small><h2>52-week range</h2>
 <div id="track"><i></i></div><div class="row" id="range"></div><p id="position"></p>
 <div id="more"></div></section></div></div>
-<div class="row" id="links"><a id="detail"></a><a id="decide" href="/decide/options">Options decision →</a><a href="/markets">Full market board →</a></div>
+<div class="row" id="links"><a id="detail"></a><a id="decide" href="/decide/options">Options decision →</a></div>
 <section id="connector"><small>RESEARCH ONLY &nbsp; / &nbsp; NSE MCP</small>
 <h2>Cross-check an exchange record</h2>
 <p>NSE’s capital market feed is delayed by 1–3 minutes. Bhavcopy covers completed sessions. Check the exchange date before comparing prices. These records never drive trading signals.</p>

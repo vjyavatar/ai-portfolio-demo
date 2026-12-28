@@ -416,3 +416,12 @@ body.home-focus #account-fields .ipt{width:100%;height:46px!important;background
  .home-focus .home-unlock-note{margin:3px 0 10px}
  .home-focus #market-fold>summary span{display:none}
 }
+
+/* One searchable directory, one task per tool. */
+#tool-filters{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 20px}
+#tool-filters button{border:1px solid var(--ws-line);background:var(--ws-card);color:var(--ws-ink);border-radius:24px;font:600 14px system-ui;padding:10px 16px;cursor:pointer;min-height:44px}
+#tool-filters button[aria-pressed=true]{background:#076859;color:white;border-color:#076859}
+#ws-tool-grid .ws-tool small{color:var(--ws-muted);font-size:12px}
+#ws-sidebar .ws-nav-caption{margin:16px 12px 5px;color:#a6c2cf}
+#ws-sidebar .ws-nav{min-height:40px;padding:9px 12px}
+#ws-sidebar .ws-nav-section-title{min-height:44px}

@@ -13086,6 +13086,9 @@ async def sitemap():
 def _page_shell(title: str, body: str, slug: str = "", description: str = "") -> str:
     canonical = f"https://celesys.ai/{slug}" if slug else "https://celesys.ai"
     meta_desc = description or f"{title} — Celesys AI provides free AI-powered stock analysis for US and Indian markets."
+    links = [('about','About'),('faq','FAQ'),('contact','Contact'),('privacy','Privacy'),('terms','Terms'),('disclaimer','Disclaimer')]
+    nav = ''.join('<a href="/{}"{}>{}</a>'.format(key, ' aria-current="page"' if slug == key else '', label)
+                  for key, label in links)
     return f"""<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>{title} — Celesys AI</title>
 <meta name="description" content="{meta_desc}">
@@ -13116,36 +13119,23 @@ p,li{{font-size:14px;color:#9ca3af;margin-bottom:12px}}ul{{padding-left:20px}}a{
 .edu-bar .edu-lines{{display:flex;flex-wrap:wrap;gap:4px 20px}}
 .edu-bar .edu-line{{font-size:10px;color:#6b7280;line-height:1.5;padding-left:10px;border-left:2px solid rgba(239,68,68,.3)}}
 .edu-bar .edu-line strong{{color:#ef4444;font-weight:700;font-size:10px}}
-.site-wm{{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:9998;overflow:hidden;opacity:.03}}
-.site-wm span{{position:absolute;font-size:12px;font-weight:800;color:#fff;transform:rotate(-35deg);white-space:nowrap;letter-spacing:2px;font-family:'Sora',sans-serif;user-select:none}}
+body{{padding:32px 20px 48px;overflow-wrap:anywhere}}
+.company-nav{{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 34px;padding:0 0 18px;border-bottom:1px solid #32465a}}
+.company-nav a{{font-size:14px;font-weight:700;color:#c3d6ea;text-decoration:none;display:flex;align-items:center;padding:6px 12px;min-height:44px;border-radius:10px}}
+.company-nav a:hover,.company-nav a[aria-current]{{background:#154641;color:#b9ffe8}}
+.wrap p,.wrap li{{font-size:16px;color:#c0cbda}}.wrap a:not([aria-current]){{color:#9ed2ff}}
+.foot-copy,.edu-bar .edu-line{{color:#a6b9ca;font-size:13px}}
+.edu-bar{{position:static;max-width:720px;margin:20px auto;padding:16px;background:#121b2b;border-radius:12px}}
+.edu-bar .edu-lines{{gap:10px}}.edu-bar .edu-title,.edu-bar .edu-line strong{{font-size:13px;color:#ffb2a9}}
 </style></head><body>
-<div class="site-wm" id="swm"></div>
-<script>!function(){{var w=document.getElementById('swm');if(!w)return;var h='';for(var r=0;r<30;r++)for(var c=0;c<8;c++){{var t=r*120+Math.random()*40,l=c*250+Math.random()*60;h+='<span style="top:'+t+'px;left:'+l+'px">CELESYS.AI \u2022 CONFIDENTIAL</span>';}}w.innerHTML=h;}}();</script>
-<div class="wrap"><a href="/" class="back">← Back to Celesys AI — Free Stock Analysis</a>
-<h1>{title}</h1><p class="sub">Last updated: February 2026</p>
+<div class="wrap"><a href="/" class="back">← Celesys home</a>
+<nav aria-label="Company" class="company-nav">{nav}</nav>
+<h1>{title}</h1>
 {body}
-<div style="margin-top:32px;padding:20px;border-radius:10px;background:#111827;border:1px solid #1e2433">
-<div style="font-family:'Sora',sans-serif;font-size:13px;font-weight:700;color:#e5e7eb;margin-bottom:12px">Explore Celesys AI</div>
-<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px">
-<a href="/" style="color:#3b82f6;text-decoration:none;font-size:12px;padding:8px 12px;border-radius:6px;background:#0d1117;border:1px solid #1e2433">&#9889; Analyze Any Stock Free</a>
-<a href="/about" style="color:#3b82f6;text-decoration:none;font-size:12px;padding:8px 12px;border-radius:6px;background:#0d1117;border:1px solid #1e2433">&#128218; About Celesys AI</a>
-<a href="/faq" style="color:#3b82f6;text-decoration:none;font-size:12px;padding:8px 12px;border-radius:6px;background:#0d1117;border:1px solid #1e2433">&#10067; FAQ</a>
-<a href="/disclaimer" style="color:#3b82f6;text-decoration:none;font-size:12px;padding:8px 12px;border-radius:6px;background:#0d1117;border:1px solid #1e2433">&#9888; Disclaimer</a>
-<a href="/privacy" style="color:#3b82f6;text-decoration:none;font-size:12px;padding:8px 12px;border-radius:6px;background:#0d1117;border:1px solid #1e2433">&#128274; Privacy</a>
-<a href="/terms" style="color:#3b82f6;text-decoration:none;font-size:12px;padding:8px 12px;border-radius:6px;background:#0d1117;border:1px solid #1e2433">&#128196; Terms</a>
-<a href="/contact" style="color:#3b82f6;text-decoration:none;font-size:12px;padding:8px 12px;border-radius:6px;background:#0d1117;border:1px solid #1e2433">&#9993; Contact</a>
-</div>
-</div>
 <div class="foot">
-<div class="foot-top">
-<div><div class="foot-brand">CELESYS <span>AI</span></div><div style="font-size:9px;color:#4b5563;letter-spacing:1px;font-weight:600">RESEARCH PLATFORM</div></div>
-<div class="foot-links">
-<a href="/about">About</a><a href="/faq">FAQ</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/disclaimer">Disclaimer</a><a href="mailto:contact@celesys.ai">✉ contact@celesys.ai</a>
-</div>
-</div>
 <div class="foot-copy">
 <span>© 2026 Celesys AI · All rights reserved</span>
-<span>Real-time data · AI-powered analysis · Not financial advice</span>
+<span>Market data may be delayed · Not financial advice</span>
 </div>
 </div>
 </div>
@@ -13251,24 +13241,16 @@ async def terms_page():
 
 @app.get("/about", response_class=HTMLResponse)
 async def about_page():
-    return _page_shell("About Celesys AI", slug="about", description="About Celesys AI — free AI-powered stock analysis for US (NYSE, NASDAQ) and Indian (NSE, BSE) markets. Institutional-grade research in 60 seconds.", body="""
-<p style="font-size:16px;line-height:1.8;color:#ccc">Celesys AI turns raw market data into clarity. In under 60 seconds, you get the same depth of stock analysis that hedge funds pay thousands for — and it costs you nothing.</p>
-
-<h2>Why We Built This</h2>
-<p>Most retail investors make decisions based on tips, headlines, or gut feel. The investors who consistently win? They have systems — data pipelines, quantitative models, and research frameworks. Celesys AI gives you that system. No jargon, no paywalls, no sign-up forms.</p>
-
-<h2>What Happens When You Hit Analyze</h2>
-<p>The moment you enter a ticker, five things happen simultaneously: live price data streams in from multiple exchanges, AI dissects the company's fundamentals against sector benchmarks, management sentiment gets scored from earnings call patterns, institutional money flow reveals who's accumulating and who's exiting, and a risk model stress-tests your downside. You see all of this in one screen — organized by what matters most to your decision.</p>
-
-<h2>The Technology</h2>
-<p>We pull from Yahoo Finance, Google Finance, Screener.in, and Finviz through a 5-layer fallback system — if one source is down, the next picks up seamlessly. The AI layer doesn't just summarize data; it cross-references signals, identifies contradictions, and tells you when the numbers don't add up. Every analysis is generated fresh. Nothing is cached or recycled.</p>
-
-<h2>Coverage</h2>
-<p>US markets (NYSE, NASDAQ) and Indian markets (NSE, BSE). Enter any valid ticker — from mega-caps like AAPL and RELIANCE to small-caps most screeners miss.</p>
-
-<h2>Completely Free</h2>
-<p>5 deep-dive reports per email per hour. No credit card. No account creation. No trial that expires. We believe access to quality research shouldn't depend on your brokerage account size.</p>
-
+    return _page_shell("About Celesys AI", slug="about", description="Research US and Indian stocks, compare market data and explore trading scenarios.", body="""
+<p>Celesys helps you research US and Indian stocks and test trading ideas before risking money.</p>
+<h2>Start with a company</h2>
+<p>Search by name or ticker and select Analyze. Review price trends, financials and valuation assumptions. Availability varies by company and data provider.</p>
+<h2>Compare markets</h2>
+<p>Open the <a href="/markets">market board</a> for a broader view or explore <a href="/india">India stocks</a>. Check the quote timestamp before comparing prices.</p>
+<h2>Plan a trade</h2>
+<p>Use the <a href="/trading/">trading desk</a> to examine a setup, review risks and record a paper trade. Celesys does not place broker orders.</p>
+<h2>Account access</h2>
+<p>Basic stock search is open. Some tools require an approved email. See the <a href="/methodology">data and methodology guide</a> for research limits.</p>
 <h2>Get in Touch</h2>
 <p>Questions, bugs, feature ideas, or just want to say hello — <a href="mailto:contact@celesys.ai" style="color:#3b82f6">contact@celesys.ai</a></p>
 """)
@@ -13285,7 +13267,7 @@ async def contact_page():
 <h2>What You Can Reach Out About</h2>
 <ul>
 <li><strong>Bug Reports:</strong> Found something broken? Let us know the stock ticker and what went wrong</li>
-<li><strong>Feature Requests:</strong> Want a new feature? Use the "Shape Our Roadmap" button on the main page to vote, or email us directly</li>
+<li><strong>Feature Requests:</strong> Email us the task you want to complete and where you got stuck.</li>
 <li><strong>Data Accuracy:</strong> If you spot incorrect data in a report, we want to know</li>
 <li><strong>Partnership & API:</strong> Interested in integrating Celesys AI data? Let's talk</li>
 <li><strong>Press & Media:</strong> For media inquiries and interviews</li>
@@ -13327,16 +13309,13 @@ async def disclaimer_page():
 async def faq_page():
     return _page_shell("Frequently Asked Questions", slug="faq", description="FAQ for Celesys AI. Learn how our free AI stock analysis works, what markets we cover, and how to use buy/sell verdicts.", body="""
 <h2>What is Celesys AI and how does it work?</h2>
-<p>Celesys AI is a free, AI-powered stock analysis platform that generates institutional-grade research reports in 60 seconds. Enter any US (NYSE, NASDAQ) or Indian (NSE, BSE) stock ticker to receive real-time valuation metrics, intrinsic value estimates using the Graham Number and DCF model, 8-factor buy/sell verdicts, quarterly earnings analysis with QoQ and YoY trends, management tone assessment, and curated small-cap picks. No signup required.</p>
-
-<h2>Is Celesys AI free to use?</h2>
-<p>Yes — 5 deep-dive reports per email per hour, completely free. No credit card, no subscription, no hidden fees. Celesys AI is funded as an educational research tool to democratize access to institutional-quality financial analysis for retail investors worldwide.</p>
-
-<h2>Which stock markets and tickers are supported?</h2>
-<p>Celesys AI supports 100+ pre-loaded US stocks (AAPL, TSLA, NVDA, GOOGL, META, MSFT, AMZN, JPM) and Indian stocks (RELIANCE.NS, TCS.NS, HDFCBANK.NS, INFY.NS, ICICIBANK.NS). You can also enter any valid Yahoo Finance ticker for global market coverage including European, Asian, and emerging market equities.</p>
-
-<h2>How does the 8-factor stock verdict engine work?</h2>
-<p>The verdict engine scores stocks across 20 quantitative factors: P/E valuation, profitability (profit margins and ROE), financial health (debt-to-equity and current ratio), 52-week price position, price-to-book value, dividend yield, beta/volatility risk, and operating efficiency. The combined score produces a deterministic verdict — Strong Buy, Buy, Hold, Sell, or Strong Sell — that remains consistent regardless of daily price fluctuations.</p>
+<p>Search for a company, select Analyze and review its financials, price trends and risks. The report depends on available sources and may take time to load.</p>
+<h2>Do I need an email?</h2>
+<p>You can start a stock search without an email. For restricted tools, enter your registered email in the home page access panel and follow the prompts.</p>
+<h2>Which markets are supported?</h2>
+<p>Search US and Indian stocks such as AAPL and RELIANCE. Individual quotes, financial statements and option chains may be delayed or unavailable.</p>
+<h2>How should I read a stock verdict?</h2>
+<p>Review the evidence behind the assessment, including valuation, profitability, debt and volatility. Check which inputs are missing and compare the report with current market data before acting.</p>
 
 <h2>How does Celesys AI calculate intrinsic value?</h2>
 <p>Celesys AI computes intrinsic value using four established financial models: the Graham Number (square root of 22.5 × EPS × book value per share), the Benjamin Graham DCF growth formula (EPS × (8.5 + 2g) where g is the earnings growth rate), the Peter Lynch fair value (EPS × growth rate for PEG ratio of 1), and earnings yield comparison versus 10-year treasury bond rates. These models help investors determine whether a stock is trading above or below its fundamental worth.</p>
