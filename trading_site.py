@@ -5,7 +5,7 @@ from market_request_cache import legacy_cache
 import json, re, threading, time, math
 from email.utils import parsedate_to_datetime
 from urllib.error import HTTPError, URLError
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from starlette.responses import JSONResponse
 from starlette.staticfiles import StaticFiles
 from trading_research import analyze_chart, VERSION
@@ -48,6 +48,11 @@ def market_symbol(symbol,region):
     if region=='US' and s.endswith(('.NS','.BO')):
         raise ValueError('Select India for .NS or .BO symbols.')
     return s,s if region=='US' or s.endswith(('.NS','.BO')) else s+'.NS'
+
+@router.get('/decide/options', include_in_schema=False)
+async def decide_options(request: Request):
+    return await DeskFiles(directory=str(ROOT)).get_response('decide.html', request.scope)
+
 
 @router.get('/api/trading-desk/status')
 def status():

@@ -37,6 +37,9 @@ def option_snapshot(data, symbol, region):
         source = 'NSE via existing Celesys options engine'
     else:
         source = 'Yahoo Finance via existing Celesys options engine'
+    if data.get('symbol') and data['symbol'] != symbol:
+        data = {}
+    angel = region == 'IN' and source == 'Angel One SmartAPI' and data.get('symbol') == symbol
     expiry = data.get('expiry')
     rows = []
     valid_expiry = False
@@ -60,7 +63,8 @@ def option_snapshot(data, symbol, region):
                 values = {field: positive(raw.get(prefix+'_'+key)) for field, key in
                           (('bid','bid'),('ask','ask'),('last','ltp'),('oi','oi'),('iv_pct','iv'),('volume','volume'))}
                 # Do not republish modelled Greeks or placeholder OI changes as feed facts.
-                values.update(oi_change=None, delta=None, bid_time=None, ask_time=None,
+                values.update(feed_time=positive(raw.get(prefix+'_feed_time')) if angel else None,
+                              oi_change=None, delta=None, bid_time=None, ask_time=None,
                               greeks_time=None, spread_pct=None, contract=None)
                 if values['bid'] and values['ask'] and values['ask'] >= values['bid']:
                     values['spread_pct'] = 200*(values['ask']-values['bid'])/(values['ask']+values['bid'])
@@ -68,7 +72,8 @@ def option_snapshot(data, symbol, region):
             if row['call'] or row['put']:
                 rows.append(row)
     return dict(status='SNAPSHOT' if rows else 'UNAVAILABLE', symbol=symbol, region=region,
-                engine='options-quick', source=source, rows=rows, expiry=expiry if rows else None,
+                engine='options-quick', spot_feed_time=positive(data.get('spot_feed_time')) if angel else None,
+                source=source if rows or region!='IN' else 'No verified India chain', rows=rows, expiry=expiry if rows else None,
                 expiries=[expiry] if rows else [], spot=positive(data.get('spot')),
                 currency='INR' if region == 'IN' else 'USD', fetched_at=time.time(),
                 freshness='UNVERIFIED_OR_STALE',
@@ -89,7 +94,16 @@ async def existing_chain(symbol: str='SPY', region: str='US', expiry: str=''):
     if user and user.get('full') and ready(region):
         from starlette.concurrency import run_in_threadpool
         return JSONResponse(await run_in_threadpool(chain, symbol, region, expiry), headers={'Cache-Control':'no-store'})
-    data = option_snapshot(await fetch(_options, symbol, region), symbol, region)
+    if region == 'IN' and symbol == 'SENSEX':
+        # The legacy NSE route rejects BSE symbols. Use the existing BFO adapter only.
+        from angel_options import index_snapshot
+        try:
+            raw = await asyncio.wait_for(asyncio.to_thread(index_snapshot, symbol), 35)
+        except Exception:
+            raw = None
+        data = option_snapshot(raw or {}, symbol, region)
+    else:
+        data = option_snapshot(await fetch(_options, symbol, region), symbol, region)
     # The legacy engine only supplies the nearest expiry. Never mislabel another one.
     if expiry and data['expiry'] and expiry != data['expiry']:
         raise HTTPException(422, 'Reload the nearest available expiry.')

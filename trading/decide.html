@@ -1,0 +1,29 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Decide · India options | Celesys</title>
+<link rel="stylesheet" href="/trading/decide.css"><script type="module" src="/trading/decide.mjs"></script>
+</head><body>
+<header><nav><a href="/" class="brand"><b>C</b> CELESYS</a><span>Decide / India</span><a href="/india">Stocks</a><a id="desk" href="/trading/">Trading desk ↗</a></nav></header>
+<main>
+<div class="line"><div><small>DECIDE &nbsp; / &nbsp; INDEX OPTIONS</small><h1>Options decision</h1></div>
+<div class="refresh"><span id="clock"></span><button id="refresh">↻ Refresh</button></div></div>
+<div class="line switches"><div id="tabs" role="group" aria-label="Choose an index"><button>NIFTY</button><button>BANKNIFTY</button><button>SENSEX</button></div>
+<label><input id="auto" type="checkbox" checked> Refresh every minute</label></div>
+<div class="grid">
+<section class="hero"><div class="line"><small id="market"></small><b id="price">—</b></div>
+<div id="decision" role="status"><h2 id="title">Checking…</h2><p id="why"></p></div>
+<div class="levels"><div>Trigger<strong id="entry">—</strong></div><div>Stop<strong id="stop">—</strong></div><div>Target<strong id="target">—</strong></div></div>
+<p id="unit">Index points only · No option premium forecast</p>
+<div class="line"><button id="track" disabled>Track paper setup</button><label><input type="checkbox" id="voice"> Voice alerts</label></div></section>
+<section><small>DECISION CHECKS</small><h3>What needs to pass?</h3><ul id="checks"></ul>
+<p id="next"></p></section></div>
+<section class="chain"><div class="line"><div><small>NEAR THE MONEY</small><h3 id="expiry">Option chain</h3></div><a href="/options/india">Full chain tools ↗</a></div>
+<p id="feed"></p><div id="table" hidden><table><thead><tr><th>CE bid / ask</th><th>Strike</th><th>PE bid / ask</th></tr></thead><tbody></tbody></table></div>
+<p id="source"></p></section>
+<details><summary>How triggers, exits and alerts work</summary>
+<p>CE means call and PE means put. A watch appears only after a completed five-minute index setup and a recent chain check. The trigger is the index quote that confirmed the setup. It is not an order price.</p>
+<p>Track freezes these levels for a paper exercise. A call watch ends at or below the stop or at or above the target. A put watch uses the opposite direction. A confirmed reversal or session end also ends the watch. No automatic re-entry.</p>
+<p>Keep this tab visible. Alerts check sampled index quotes and may miss moves between checks. Changing index or reloading clears the watch. Bid and ask share a feed snapshot time. Confirm premiums and liquidity independently. Options can lose the full premium.</p>
+</details>
+<footer>Research only · No orders or guaranteed outcomes · <a href="/methodology">Methodology</a></footer>
+</main></body></html>

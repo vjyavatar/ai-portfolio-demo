@@ -27,7 +27,7 @@ from urllib.request import HTTPRedirectHandler
 from zoneinfo import ZoneInfo
 import angel_session
 
-MASTER_URL='https://margincalculator.angelbroking.com/OpenAPI_File/files/OpenAPIScripMaster.json'
+MASTER_URL=angel_session.MASTER_URL
 QUOTE_URL='https://apiconnect.angelone.in/rest/secure/angelbroking/market/v1/quote/'
 IST=ZoneInfo('Asia/Kolkata')
 INDEX_NAMES={'NIFTY':'Nifty 50','BANKNIFTY':'Nifty Bank','SENSEX':'SENSEX'}
@@ -486,6 +486,7 @@ def index_snapshot(symbol):
             ce_ask=_legacy_num(call.get('ask')),pe_ask=_legacy_num(put.get('ask')),
             ce_volume=_legacy_num(call.get('volume')),pe_volume=_legacy_num(put.get('volume')),
             ce_chg=0,pe_chg=0,
+            ce_feed_time=call.get('feed_time'),pe_feed_time=put.get('feed_time'),
         ))
     if not chain_rows:return None
     total_ce=sum(row['ce_oi'] for row in chain_rows)
@@ -509,7 +510,7 @@ def index_snapshot(symbol):
         if isinstance(leg,dict) and leg.get('lot_size'):
             lot=int(leg['lot_size']);break
     return dict(
-        success=True,symbol=sym,spot=spot,lot_size=lot,expiry=snap.get('expiry'),
+        success=True,symbol=sym,spot=spot,spot_feed_time=snap.get('spot_feed_time'),lot_size=lot,expiry=snap.get('expiry'),
         expiry_dates=[snap.get('expiry')] if snap.get('expiry') else [],
         pcr=round(pcr,2) if pcr is not None else None,max_pain=pain_strike,
         atm_strike=atm['strike'],atm_iv=round(atm_iv,1),
