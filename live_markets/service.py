@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import logging
+import threading
+from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeout
 import os
 from datetime import datetime, timezone
 from typing import Optional
@@ -208,7 +210,8 @@ def _apply_angel(raw: dict, angel: dict, tv_symbol: str, name: Optional[str] = N
     merged = dict(raw or {})
     merged.update({
         "price": angel.get("price"),
-        "as_of": _iso(angel.get("as_of_epoch")) or merged.get("as_of"),
+        "as_of": _iso(angel.get("as_of_epoch")),
+        "as_of_epoch": angel.get("as_of_epoch"),
         "provider": "angel_one",
         "source": "angel_one",
         "provider_mode": angel.get("provider_mode") or "OHLC",
@@ -228,10 +231,32 @@ def _apply_angel(raw: dict, angel: dict, tv_symbol: str, name: Optional[str] = N
     return merged
 
 
+# One bounded background request. A stalled broker must not block every ticker.
+_broker_pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="india-quote")
+_broker_slot = threading.BoundedSemaphore(1)
+_BROKER_GRACE = 1.5
+
+
 def _fetch_quote(resolved: dict) -> Optional[dict]:
     nse_name = _nse_quote_name(resolved)
-    angel_row = _angel_nse_quotes([nse_name]).get(nse_name) if nse_name else None
-    tv_rows = providers.fetch_tradingview(resolved["tv"])
+    pending = angel_row = None
+    if nse_name and _broker_slot.acquire(blocking=False):
+        try:
+            pending = _broker_pool.submit(_angel_nse_quotes, [nse_name])
+        except RuntimeError:
+            _broker_slot.release()
+        else:
+            pending.add_done_callback(lambda _: _broker_slot.release())
+    try:
+        tv_rows = providers.fetch_tradingview(resolved["tv"])
+    except Exception:
+        tv_rows = {}
+    if pending:
+        try:
+            angel_row = pending.result(timeout=_BROKER_GRACE).get(nse_name)
+        except FutureTimeout:
+            pass  # The broker cache can serve a later request.
+
     chosen = None
     for ticker in resolved["tv"]:
         if ticker in tv_rows:

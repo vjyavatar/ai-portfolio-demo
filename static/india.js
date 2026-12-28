@@ -25,11 +25,59 @@ function freshness(q) {
   if(age>90000) return "Stale snapshot";
   return q.quality==="LIVE" && q.provider_quality==="LIVE" && q.session==="OPEN" ? "Recent quote" : "Unverified";
 }
+let pinned=null;
+function compare(q){
+  const active=!!pinned;
+  $("pinned").hidden=!active;
+  set("pinned-name",active?pinned.symbol+" pinned · Choose another company to compare":"");
+  set("pin",active?"Pin "+q.symbol+" instead":"Compare with another stock");
+  $("pin").hidden=indices.includes(q.symbol)||pinned?.symbol===q.symbol;
+  const visible=active&&pinned.symbol!==q.symbol&&!indices.includes(q.symbol);
+  $("comparison").hidden=!visible;
+  if(!visible)return;
+  set("compare-title","Snapshot comparison");
+  const grid=$("compare-grid");grid.replaceChildren();
+  const rows=[["Measure",pinned.symbol,q.symbol],["Price",money(pinned.price),money(q.price)]];
+  for(const [key,label,format] of [["perf_w","1 week",pct],["perf_1m","1 month",pct],["pe","P/E",fmt],["rsi","RSI",fmt]]){
+    rows.push([label,format(pinned.features?.[key]),format(q.features?.[key])]);
+  }
+  for(const row of rows)for(const v of row){const cell=document.createElement("span");cell.textContent=v;grid.append(cell)}
+  set("compare-note","Captured separately. "+[pinned,q].map(x=>x.symbol+" · "+freshness(x)+" · "+(x.as_of&&!x.as_of_estimated?ist(x.as_of):"time unverified")).join(" / "));
+}
+$("pin").onclick=()=>{if(snapshot){pinned=snapshot;compare(snapshot)}};
+$("clear-pin").onclick=()=>{pinned=null;$("pinned").hidden=true;if(snapshot)compare(snapshot)};
+function overview(q){
+  const f=q.features||{},v=q.verdict||{},index=indices.includes(q.symbol);
+  const returns=$("returns");returns.replaceChildren();
+  for(const [label,value] of [["Session",q.change_pct],["1 week",f.perf_w],["1 month",f.perf_1m]]){
+    const box=document.createElement("div"),n=document.createElement("strong");
+    n.textContent=pct(value);n.className=value>0?"positive":value<0?"negative":"";
+    box.append(label,n);returns.append(box);
+  }
+  const covered=num(v.coverage)&&v.coverage>=0.75&&v.coverage<=1&&num(v.score)&&v.score>=0&&v.score<=100;
+  const valid=covered&&!index&&q.quality!=="STALE";
+  set("rating",index?"Index overview":valid?v.label+" · "+fmt(v.score)+" / 100":"Limited evidence");
+  const avg=num(f.sma50)&&num(f.sma200)&&f.sma50>0&&f.sma200>0;
+  const trend=!avg?"Moving averages unavailable.":q.price>Math.max(f.sma50,f.sma200)?"Above both the 50-day and 200-day averages.":q.price<Math.min(f.sma50,f.sma200)?"Below both the 50-day and 200-day averages.":"Between the 50-day and 200-day averages.";
+  set("summary",trend+(num(f.perf_1m)?" Monthly move "+pct(f.perf_1m)+".":""));
+  const group=$("pillars");group.replaceChildren();
+  if(!index&&Array.isArray(v.pillars))for(const item of v.pillars){
+    const card=document.createElement("details"),label=document.createElement("summary"),bar=document.createElement("progress");
+    const known=item.used&&num(item.score)&&item.score>=0&&item.score<=100;
+    label.textContent=item.label+" · "+(known?fmt(item.score):"Missing");
+    card.append(label);
+    if(known){bar.max=100;bar.value=item.score;bar.setAttribute("aria-label",item.label);label.append(bar)}
+    card.append(document.createTextNode(item.note||"Input unavailable."));group.append(card);
+  }
+  set("coverage",index?"Index points · Open Options decision for entry checks.":(num(v.coverage)?fmt(100*v.coverage)+"% of model weight covered. ":"")+"Research score only. Expand a measure to see its inputs. This score does not estimate win probability.");
+  compare(q);
+}
 function paint(q) {
+  overview(q);
   const f=q.features||{}, p=q.price, index=indices.includes(symbol);
   const price=index?fmt:money;
   set("exchange",q.provider_symbol+"  /  "+(index?"INDEX POINTS":"INR"));
-  set("name",q.name || symbol);set("price",price(p));set("change",pct(q.change_pct));
+  set("name",q.name || symbol);set("price",price(p));set("change",index?fmt(q.change):num(q.change)?(q.change>0?"+":q.change<0?"−":"")+money(Math.abs(q.change)):"");
   $("change").style.color=q.change_pct<0?"#ffb5ac":"#93f1d4";
   set("quality",freshness(q));
   set("source",[q.provider||"Provider unknown",q.session||"Session unknown",q.delay_seconds>0?fmt(q.delay_seconds/60)+" min delay":""].filter(Boolean).join(" · "));
@@ -39,8 +87,8 @@ function paint(q) {
   set("kind",trading?"TRADING · READ ONLY":"STOCK RESEARCH");
   set("heading",trading?"Session context":"Trend and valuation");
   fields("facts",trading?[
-    ["Session change",pct(q.change_pct)],["Volume",fmt(q.volume)],["Volume / average",relative],["RSI",fmt(f.rsi)]
-  ]:[["50-day average",price(f.sma50)],["200-day average",price(f.sma200)],["P/E ratio",fmt(f.pe)],["One-month return",pct(f.perf_1m)]]);
+    ["Previous close",num(q.change)?price(p-q.change):"—"],["Volume",fmt(q.volume)],["Volume / average",relative],["RSI",fmt(f.rsi)]
+  ]:[["50-day average",price(f.sma50)],["200-day average",price(f.sma200)],["P/E ratio",fmt(f.pe)],["Volume / average",relative]]);
   set("note",trading?"Volume compares the session so far with a full-day average. Verify broker prices before acting.":"Each average uses daily prices. A dash means the provider did not supply a usable value.");
   const lo=f.low_52w,hi=f.high_52w,ok=num(lo)&&num(hi)&&lo>0&&hi>lo&&lo<=p&&p<=hi;
   $("track").hidden=!ok;
@@ -48,7 +96,7 @@ function paint(q) {
   $("range").replaceChildren();
   if(ok) for(const x of [lo,hi]) { const el=document.createElement("b");el.textContent=price(x);$("range").append(el); }
   set("position",ok?fmt((1-p/hi)*100)+"% below the 52-week high":"Range unavailable for this snapshot.");
-  fields("more",trading?[["Vs. 50-day average",gap(f.sma50)],["Week",pct(f.perf_w)]]:[["Vs. 200-day average",gap(f.sma200)],["RSI",fmt(f.rsi)]]);
+  fields("more",trading?[["Vs. 50-day average",gap(f.sma50)],["Vs. 200-day average",gap(f.sma200)]]:[["Vs. 200-day average",gap(f.sma200)],["RSI",fmt(f.rsi)]]);
   $("result").hidden=false;
 }
 function controls(){
@@ -59,9 +107,11 @@ function controls(){
   const dest=new URLSearchParams({region:"IN",sym:symbol});
   $("detail").href=(trading?"/trading/":"/")+"?"+dest;
   set("detail",trading?"Open trading desk →":"Open company research →");
+  $("decide").textContent=indices.includes(symbol)?symbol+" options →":"Index options →";
   $("decide").href="/decide/options"+(indices.includes(symbol)?"?sym="+symbol:"");
   $("history").hidden=indices.includes(symbol);
   $("connector").hidden=symbol==="SENSEX";
+  $("pinned").hidden=!pinned||indices.includes(symbol);
 }
 function reset(){
   active?.abort();seq++;researchId++;snapshot=null;
@@ -74,10 +124,10 @@ async function load(s){
   symbol=s;$("symbol").value=s;controls();$("links").hidden=false;
   history.replaceState(null,"","?"+new URLSearchParams({mode:trading?"trading":"research",sym:s}));
   const id=seq;active=new AbortController();
-  const timer=setTimeout(()=>{if(id===seq)active.abort()},24000);
+  const timer=setTimeout(()=>{if(id===seq)active.abort()},40000);
   set("status","Checking "+s+"…");
   try{
-    const r=await fetch("/api/live/quote?"+new URLSearchParams({symbol:s,region:"IN"}),{signal:active.signal,cache:"no-store"});
+    const r=await fetch("/api/live/verdict?"+new URLSearchParams({symbol:s,region:"IN"}),{signal:active.signal,cache:"no-store"});
     const q=await r.json();
     if(id!==seq)return;
     if(!r.ok||!q.success||q.region!=="IN"||q.currency!=="INR"||q.symbol!==s||!num(q.price)||q.price<=0||

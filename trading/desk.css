@@ -989,3 +989,34 @@ main{max-width:1240px;padding-top:22px}
 .opportunity-up{color:#087b56}.opportunity-down{color:#b52d38}.opportunity-entry{color:#925c08;font-size:13px}
 .opportunity-empty{padding:8px 0;font-size:14px}
 @media(max-width:600px){.opportunity-row{grid-template-columns:22px 1fr 1fr;gap:6px;padding:8px}.opportunity-entry{grid-column:2/-1}.opportunity-panel .panel-head{gap:5px}.opportunity-panel .chip{white-space:normal;text-align:right}}
+
+/* Decide workspace */
+:root{--bg:#f2f6fa;--text:#112b41;--muted:#4b6376;--line:#dce5ed}
+body{font-variant-numeric:tabular-nums}
+.sidebar{background:#10283e;color:#f6fafc;border:0}
+.sidebar .brand,.sidebar nav a,.sidebar .side-note strong{color:#e0edf5}
+.sidebar .workspace-label,.sidebar .brand-sub,.sidebar .tiny-label,.sidebar .side-note p{color:#a3bdce}
+.sidebar .brand-mark{background:#87efd3;color:#10283e}
+.sidebar nav a:hover,.sidebar nav .nav-active{background:#21435a;color:#a2f7dd}
+.sidebar .side-note{background:#18374d;border-color:#385a6d}
+.topbar{background:#fff}.topbar .crumb{color:#086e64}
+.intro .eyebrow{display:block;color:#007362;letter-spacing:.14em}
+.intro h1{font-size:clamp(28px,3.1vw,40px);letter-spacing:-1.3px}
+.toolbar,.metric,.opportunity-panel,.compact-contract,.guided-help{border:1px solid var(--line);border-radius:16px;background:white;box-shadow:0 5px 14px #122e4405}
+.toolbar{padding:14px;flex-wrap:wrap}
+.primary,.market-switch .selected{background:#006d64;color:white}
+#quick-index{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0 18px}
+#quick-index button{background:white;color:#26415a;border:1px solid #cedbe5;padding:9px 16px;font-size:14px;font-weight:650;border-radius:24px}
+#quick-index button[aria-pressed=true]{background:#11324b;color:white;border-color:#11324b}
+#quick-index button:hover{border-color:#00796e}
+.decision-hub{background:radial-gradient(ellipse at 75% 0,#154c53,transparent 64%),#10283e;border:0;color:white;border-radius:20px;overflow:hidden}
+.decision-hub .tiny-label{color:#92e9d4;letter-spacing:.12em}
+.decision-hub .guided-action,.decision-hub .guided-action[data-state]{color:#ffd48b;line-height:1.15;font-size:clamp(24px,2.5vw,34px);margin:15px 0;overflow-wrap:anywhere}
+.decision-main,.decision-next{padding:24px;min-width:0}
+.decision-hub .decision-next{background:#ffffff09;border-color:#ffffff29}
+.decision-hub #guided-why,.decision-hub #guided-next,.decision-hub .scan-status{color:#d8e7f0!important;line-height:1.55}
+.decision-hub .decision-tags span{background:#ffffff10;color:#e5f1fa;font-size:11px;border-color:#ffffff22}
+.decision-hub .decision-link{color:#a3eadc}
+.decision-hub .primary{color:#10283e;background:#91f2d9;padding:11px 14px;text-align:center}
+.metric strong{letter-spacing:-.4px;overflow-wrap:anywhere}
+@media(max-width:800px){.decision-main,.decision-next{padding:17px}.decision-next .primary{display:inline-flex;margin-right:12px}.decision-hub .decision-tags span{font-size:10px}#quick-index button{padding:9px 12px}.intro .eyebrow{display:none}.metric{min-width:0}.intro p{font-size:13px}.toolbar{padding:10px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.metric:first-child{grid-column:1/-1}}

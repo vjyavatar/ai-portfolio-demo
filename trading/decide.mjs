@@ -15,6 +15,7 @@ function alertChange(message){
 }
 function table(){
   const valid=chainOK(chain,sym,now());
+  if(valid&&chain.source==='Angel One SmartAPI')show('feed-status','');
   el('table').hidden=!valid;
   show('expiry',valid?'Expiry · '+chain.expiry:'Option chain');
   show('feed',valid?chain.source+' · '+chain.rows.length+' strikes · Spot time '+time(chain.spot_feed_time)+' · Snapshot only':
@@ -51,6 +52,12 @@ function paint(){
   el('decision').classList.toggle('ready',!!state.plan&&!plan);
   show('price',fmt(report?.price)+(report?.price&&!report?.quote_time?' *':''));show('market',sym+' · '+(sym==='SENSEX'?'BSE':'NSE')+' / POINTS');
   for(const k of ['entry','stop','target'])show(k,fmt(p?.[k]));
+  const distance=el('distance');
+  distance.hidden=!p||!!ended||title==='Monitoring paused';
+  if(!distance.hidden){
+    const spot=plan?report.price:p.entry;
+    show('distance',fmt(Math.abs(spot-p.stop))+' pts to stop · '+fmt(Math.abs(p.target-spot))+' pts to target');
+  }
   show('unit',p?(p.up?'CE':'PE')+' · '+fmt(p.strike)+' reference strike · '+p.expiry+' · Index levels only':'Index points only · No option premium forecast');
   el('track').disabled=!p;show('track',plan?'Clear watch':'Track paper setup');
   el('checks').replaceChildren(...labels.map((label,i)=>{
@@ -75,6 +82,10 @@ async function load(){
   controller?.abort();controller=new AbortController();const {signal}=controller;
   next=now()+60;waiting=true;el('refresh').disabled=true;
   const suffix='?region=IN&symbol='+sym;
+  fetch('/api/live/health',{signal:AbortSignal.any([signal,AbortSignal.timeout(9000)]),cache:'no-store'})
+    .then(r=>r.ok?r.json():null).then(d=>{
+      if(!signal.aborted)show('feed-status',d?.angel_login_ok===false?'Angel One login unavailable. Live premiums are unconfirmed.':d?.angel_one_configured===false?'Broker feed not configured.':'');
+    }).catch(()=>{if(!signal.aborted)show('feed-status','Broker status unavailable.');});
   const request=get('existing-option-chain'+suffix,signal,55000);
   const data=await get('trading-desk/research'+suffix,signal,25000);
   if(signal.aborted)return;
