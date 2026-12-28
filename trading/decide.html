@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Decide · India options | Celesys</title>
-<link rel="stylesheet" href="/trading/decide.css"><script type="module" src="/trading/decide.mjs"></script>
+<link rel="stylesheet" href="/trading/decide.css?v=studio"><script type="module" src="/trading/decide.mjs?v=studio"></script>
 </head><body>
 <header><nav><a href="/" class="brand"><b>C</b> CELESYS</a><span>Decide / India</span><a href="/india">Stocks</a><a id="desk" href="/trading/">Trading desk ↗</a></nav></header>
 <main>
@@ -13,10 +13,10 @@
 <section class="hero"><div class="line"><small id="market"></small><b id="price">—</b></div>
 <div id="decision" role="status"><h2 id="title">Checking…</h2><p id="why"></p></div>
 <div class="levels"><div>Trigger<strong id="entry">—</strong></div><div>Stop<strong id="stop">—</strong></div><div>Target<strong id="target">—</strong></div></div>
-<p id="unit">Index points only · No option premium forecast</p>
+<div id="distance" hidden></div><p id="unit">Index points only · No option premium forecast</p>
 <div class="line"><button id="track" disabled>Track paper setup</button><label><input type="checkbox" id="voice"> Voice alerts</label></div></section>
 <section><small>DECISION CHECKS</small><h3>What needs to pass?</h3><ul id="checks"></ul>
-<p id="next"></p></section></div>
+<p id="next"></p><p id="feed-status" role="status"></p></section></div>
 <section class="chain"><div class="line"><div><small>NEAR THE MONEY</small><h3 id="expiry">Option chain</h3></div><a href="/options/india">Full chain tools ↗</a></div>
 <p id="feed"></p><div id="table" hidden><table><thead><tr><th>CE bid / ask</th><th>Strike</th><th>PE bid / ask</th></tr></thead><tbody></tbody></table></div>
 <p id="source"></p></section>

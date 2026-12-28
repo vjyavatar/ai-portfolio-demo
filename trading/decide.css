@@ -8,3 +8,7 @@ button{cursor:pointer;background:white;border:1px solid #d3dde5;color:#19354c;fo
 ul{list-style:none;padding:0;margin:15px 0}li{display:flex;justify-content:space-between;align-items:center;padding:13px 0;border-bottom:1px solid #edf1f3;font-weight:600;font-size:14px}li b{font-size:12px;padding:4px 10px;border-radius:20px;background:#eef3f6;color:#475d70}.pass{color:#006552;background:#d7f7eb}.hold{color:#815300;background:#fff0cf}
 .chain,details{margin-top:18px}.chain p,details p{margin-top:12px}table{width:100%;border-collapse:collapse;text-align:center;margin-top:16px}td,th{padding:10px 3px;border-bottom:1px solid #e7eef3}td:nth-child(2){font-weight:bold}th{font-size:13px;color:#516774}tr.near{background:#e3f8f2}summary{cursor:pointer}footer{padding:16px 4px}
 @media(max-width:760px){nav{font-size:13px;gap:12px;justify-content:space-between}nav span{display:none}.grid{grid-template-columns:1fr}main{padding:20px 0}section,details{padding:17px}#tabs{width:100%}#tabs button{flex:1;padding:11px 4px;font-size:13px}.levels strong{font-size:15px}table,th{font-size:12px}.refresh{width:100%;justify-content:space-between}.line{gap:10px}.hero label{font-size:13px}#track{padding:11px 10px}.brand{letter-spacing:1px}.chain{overflow:auto}}
+#distance{margin:12px 0;color:#93f2d6;font-size:15px;font-weight:600}
+#feed-status:not(:empty){margin-top:14px;border-left:3px solid #e5ab47;padding:8px 12px;background:#fff7e5;color:#805416;font-size:13px}
+.hero #track:disabled{background:#d5e5ed;color:#2b4354;opacity:.85}
+#next{line-height:1.65}

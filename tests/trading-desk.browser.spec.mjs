@@ -72,3 +72,32 @@ test("regional shortlist is isolated and opens fresh single-symbol research", as
   await expect(page.locator("#symbol")).toHaveValue("RELIANCE");
   await expect.poll(()=>seen.includes("RELIANCE")).toBe(true);
 });
+
+test("India research compares two snapshots and rejects a mismatched response",async({page})=>{
+  await page.setViewportSize({width:390,height:840});
+  await page.route('**/api/live/verdict?*',route=>{
+    let symbol=new URL(route.request().url()).searchParams.get('symbol');
+    if(symbol==='INFY')symbol='WRONG';
+    return route.fulfill({json:{success:true,region:'IN',currency:'INR',symbol,provider_symbol:'NSE:'+symbol,
+      price:100,quality:'LAST_CLOSE',features:{perf_w:1,sma50:95,sma200:89},verdict:{coverage:.4,score:80,label:'Constructive'}}});
+  });
+  await page.goto('/live_markets/india.html');
+  await expect(page.locator('#rating')).toHaveText('Limited evidence');
+  await page.locator('#pin').click();
+  await page.locator('#chips button',{hasText:'TCS'}).click();
+  await expect(page.locator('#comparison')).toContainText('RELIANCE');
+  await expect(page.locator('#comparison')).toContainText('TCS');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await page.locator('#chips button',{hasText:'INFY'}).click();
+  await expect(page.locator('#status')).toContainText('No verified snapshot');
+  await expect(page.locator('#result')).toBeHidden();
+});
+
+test("broker outage keeps the options paper watch disabled",async({page})=>{
+  await page.route('**/api/**',route=>route.fulfill({json:{angel_login_ok:false,status:'UNAVAILABLE'}}));
+  await page.goto('/trading/decide.html?sym=SENSEX');
+  await expect(page.locator('#feed-status')).toContainText('login unavailable');
+  await expect(page.locator('#market')).toContainText('SENSEX');
+  await expect(page.locator('#track')).toBeDisabled();
+  await expect(page.locator('#entry')).toHaveText('—');
+});

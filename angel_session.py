@@ -32,6 +32,7 @@ _DAILY_MINUTE = 30
 
 _lock = threading.Lock()
 _session_lock = threading.Lock()
+_login_lock = threading.Lock()
 _state = {"token": "", "refresh_at": None}
 _status = {"ok": None, "error": None}
 _stop = threading.Event()
@@ -169,8 +170,17 @@ def request_bytes(url: str, *, payload=None, headers=None, timeout: int = 15) ->
             allow_redirects=False,
             proxies=proxies or None,
         )
-    except requests.RequestException:
-        raise ValueError("Angel request failed") from None
+    except requests.RequestException as exc:
+        # Never log the exception itself. It may contain the proxy URL or headers.
+        kinds = ((requests.exceptions.ProxyError, "proxy connection"),
+                 (requests.exceptions.SSLError, "TLS verification"),
+                 (requests.exceptions.ConnectTimeout, "connect timeout"),
+                 (requests.exceptions.ReadTimeout, "read timeout"),
+                 (requests.exceptions.ConnectionError, "connection"))
+        kind = next((label for cls, label in kinds if isinstance(exc, cls)), None)
+        resource = "directory" if url == MASTER_URL else "login" if url == LOGIN_URL else "API"
+        detail = f" ({resource}, {kind})" if kind else ""
+        raise ValueError("Angel request failed" + detail) from None
     if 300 <= response.status_code < 400:
         raise ValueError("Provider redirect rejected")
     if response.status_code == 401:
@@ -259,11 +269,24 @@ def jwt_token(force: bool = False, now: datetime | None = None) -> str:
         usable = bool(token) and isinstance(refresh_at, datetime) and moment < refresh_at and not token_expired(token, moment)
         if usable and not force:
             return token
-    fresh = _login()
-    with _lock:
-        _state["token"] = fresh
-        _state["refresh_at"] = next_daily_refresh(moment)
+    # Do not queue additional broker logins behind a slow in-flight refresh.
+    if not _login_lock.acquire(blocking=False):
+        raise ValueError("Angel login in progress")
+    try:
+        with _lock:
+            if _state["token"] and _state["token"] != token and not token_expired(_state["token"], moment):
+                return _state["token"]
+        fresh = _login()
+        with _lock:
+            _state["token"] = fresh
+            _state["refresh_at"] = next_daily_refresh(moment)
+        _record_login(True, None)
         return fresh
+    except Exception as exc:
+        _record_login(False, _failure_text(exc))
+        raise
+    finally:
+        _login_lock.release()
 
 
 def reset_for_tests() -> None:

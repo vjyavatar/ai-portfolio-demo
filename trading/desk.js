@@ -109,6 +109,19 @@ function notify(message) {
 }
 function watchlist() {
   const sym = $("symbol").value.toUpperCase();
+  $("focus-symbol").textContent=sym || "Choose a symbol";
+  $("quick-index").replaceChildren(...lists[region].map(([id,name])=>{
+    const button=document.createElement("button");
+    button.textContent=id;
+    button.title=name;
+    button.setAttribute("aria-pressed",String(sym===id));
+    button.onclick=()=>{ $("symbol").value=id;resetResearch();watchlist();scan(); };
+    return button;
+  }));
+  const link=$("decision-link");
+  const index=region==="IN"&&["NIFTY","BANKNIFTY","SENSEX"].includes(sym);
+  link.href=index?"/decide/options?sym="+sym:region==="IN"&&/^[A-Z][A-Z0-9-]{0,19}$/.test(sym)?"/india?sym="+sym:"#scan-form";
+  link.textContent=index?"Options decision →":link.hash?"Change instrument ↑":"Stock research →";
   $("watchlist").innerHTML = lists[region]
     .map(
       ([s, n]) =>
@@ -231,7 +244,7 @@ function renderGuidance() {
   action.dataset.state=d.state==="CLOSED"?"closed":d.state==="WAIT"||d.state==="BIAS"||d.state==="SCANNING"||d.state==="REVIEW"?"wait":"neutral";
   action.classList.remove("action-review");
   $("guided-why").textContent=d.reason;
-  $("guided-next").textContent=d.state==="REVIEW"?"Verify the contract and event risk with your broker.":d.state==="CLOSED"?"Review the last available chain.":d.state==="SAMPLE"?"Practice only.":"Wait for the next scan.";
+  $("guided-next").textContent=d.state==="REVIEW"?"Verify the contract and event risk with your broker.":d.state==="CLOSED"?"Check again after the next session opens.":d.state==="SAMPLE"?"Practice only.":"Wait for the next scan.";
   $("guided-source").textContent="SOURCE · "+(sample?"SAMPLE":report?.source==="market-data"?"UNAVAILABLE":report?.source||"UNVERIFIED");
   $("guided-clock").textContent="BAR CLOSE · "+time(report?.bar_close_time);
   $("guided-confidence").textContent="EVIDENCE CONFIDENCE · "+d.confidence;
@@ -317,10 +330,10 @@ function renderOptions() {
   if (indiaIndex) {
     const ready = ["BIAS","WAIT","REVIEW"].includes(decision.state);
     const bias = decision.state==="BIAS" ? (report.verdict==="LONG_RESEARCH"?"CE":"PE") : null;
-    $("options-title").textContent = closed ? "Last available chain" : bias ? "CE/PE contract not yet confirmed" : "No verified India contract";
+    $("options-title").textContent = closed ? "Options market closed" : bias ? "CE/PE contract not yet confirmed" : "No verified India contract";
     $("options-direction").textContent = closed ? "Last available data only — not live" : bias ? "Underlying directional bias only" :
       busy ? "Checking market data" : "No verified actionable setup";
-    $("options-reason").textContent = closed ? "Regular session closed. Review last available option-chain data below. " + (optionsResult?.reason || "") : !ready ? "Market session or price freshness is not confirmed. No option entry." :
+    $("options-reason").textContent = closed ? "Regular session closed. No entry check is active. " + (optionsResult?.reason || "") : !ready ? "Market session or price freshness is not confirmed. No option entry." :
       (optionsResult?.reason || "Checking Indian option-chain evidence.") + " Executable option contract must be independently verified.";
   } else {
     $("options-title").textContent = closed ? "Market closed — last available data only" : decision.state==="REVIEW" ? "Contract available for review" : "No verified option entry";
@@ -598,9 +611,9 @@ $("demo-button").addEventListener("click", async () => {
 });
 setInterval(() => {
   $("clock").textContent =
-    "Dallas · " +
+    (region==="IN"?"India · ":"New York · ") +
     new Date().toLocaleTimeString("en-US", {
-      timeZone: "America/Chicago",
+      timeZone: region==="IN"?"Asia/Kolkata":"America/New_York",
       hour: "2-digit",
       minute: "2-digit",
     });

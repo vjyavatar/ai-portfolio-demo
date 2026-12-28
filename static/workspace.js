@@ -107,5 +107,8 @@ for(const section of navSections){
     if(group!=='decide')sectionEl.append(btn);
   }
   $('ws-group-links').append(sectionEl);
-}window._voiceEnabled=false;window.CelesysWorkspace={setMode,showDirectory,openTool,openAccount:account,tools};setMode('stock',true);const params=new URLSearchParams(location.search);if(params.get('sym')){$('ws-symbol').value=params.get('sym').slice(0,20).toUpperCase();if(['IN','US'].includes(params.get('region')))$('ws-region').value=params.get('region');examples();}
+}window._voiceEnabled=false;window.CelesysWorkspace={setMode,showDirectory,openTool,openAccount:account,tools};setMode('stock',true);const params=new URLSearchParams(location.search);if(params.get('region')==='IN'&&/^[A-Z][A-Z0-9-]{0,19}$/.test(params.get('sym')||'')&&$('ticker')){
+  $('ticker').value=params.get('sym');
+}
+if(params.get('sym')){$('ws-symbol').value=params.get('sym').slice(0,20).toUpperCase();if(['IN','US'].includes(params.get('region')))$('ws-region').value=params.get('region');examples();}
 })();
