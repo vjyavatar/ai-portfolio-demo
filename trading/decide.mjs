@@ -1,10 +1,11 @@
 import {assess,monitor,chainOK,symbols} from './plan.mjs';
 const el=id=>document.getElementById(id);
-const show=(id,v)=>{el(id).textContent=v};
+const show=(id,v)=>{if(el(id).textContent!==v)el(id).textContent=v};
 const fmt=x=>Number.isFinite(x)&&x>0?x.toLocaleString('en-IN',{maximumFractionDigits:2}):'—';
 const time=x=>Number.isFinite(x)&&x>0?new Date(x*1000).toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour12:false})+' IST':'time unknown';
 const now=()=>Date.now()/1000;
 const query=new URLSearchParams(location.search).get('sym');
+let lastAlert;
 let sym=symbols.includes(query)?query:'NIFTY',report,chain,plan,ended,previous,controller,next=0,waiting=false;
 const labels=['Index quote','5-minute setup','Chain & spot','Bid / ask quality'];
 function alertChange(message){
@@ -31,6 +32,8 @@ function table(){
 }
 function paint(){
   const t=now(),state=assess(report,chain,sym,t),p=plan||state.plan;
+  if(!report&&waiting){state.title='Checking index…';state.why='Waiting for the latest index quote and closed candles.'}
+  if(!report&&!waiting){state.title='No entry';state.why='Index data unavailable. Refresh to check again.'}
   let title=state.title,why=state.why;
   if(plan){
     title=ended||monitor(plan,report,t);
@@ -39,7 +42,10 @@ function paint(){
       title==='Monitoring paused'?'Fresh index quote missing. Check your broker directly.':
       'Watching the original index levels. Check your broker for actual option prices.';
   }
-  if(title!==previous&&(plan||p))alertChange(title);
+  if(title!==previous&&(plan||p)&&title!==lastAlert){
+    alertChange(title);lastAlert=title;
+  }
+  if(!waiting&&!plan&&!p)lastAlert=null;
   previous=title;
   show('title',title);show('why',why);
   el('decision').classList.toggle('ready',!!state.plan&&!plan);
@@ -72,13 +78,13 @@ async function load(){
   const request=get('existing-option-chain'+suffix,signal,55000);
   const data=await get('trading-desk/research'+suffix,signal,25000);
   if(signal.aborted)return;
-  report=data; if(!chainOK(chain,sym,now()))chain=null;paint();
+  report=data; chain=null;table();paint();
   const snapshot=await request;
   if(signal.aborted)return;
   chain=snapshot;waiting=false;el('refresh').disabled=false;paint();table();
 }
 function choose(s){
-  window.speechSynthesis?.cancel();sym=s;report=chain=plan=ended=previous=null;
+  window.speechSynthesis?.cancel();sym=s;report=chain=plan=ended=previous=lastAlert=null;
   history.replaceState(null,'','?sym='+s);
   el('desk').href='/trading/?region=IN&sym='+s;
   for(const b of el('tabs').children)b.setAttribute('aria-pressed',b.textContent===s);
@@ -93,7 +99,7 @@ el('voice').disabled=!window.speechSynthesis;
 el('voice').onchange=()=>{if(el('voice').checked)alertChange('Voice alerts on');else speechSynthesis.cancel()};
 function tick(){
   if(document.hidden)return;
-  if(chain&&!chainOK(chain,sym,now()))table();
+  if(chain&&!el("table").hidden&&!chainOK(chain,sym,now()))table();
   if(el('auto').checked&&!waiting&&now()>=next)load();
   show('clock',waiting?'Refreshing…':el('auto').checked?'Next check in '+Math.max(0,Math.ceil(next-now()))+'s':'Manual refresh');
   paint();

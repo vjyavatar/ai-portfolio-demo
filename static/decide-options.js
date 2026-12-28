@@ -43,11 +43,6 @@ window.mountDecideOptions=function(container,context){
   const caption=node('caption','Call / put quotes — snapshot research only, no automatic buy recommendation');chainTable.append(caption);
   const head=node('thead'),header=node('tr');for(const label of ['Call bid / ask','Call OI / volume','Call quote time','Strike','Put bid / ask','Put OI / volume','Put quote time']){const th=node('th',label);th.setAttribute('scope','col');th.style.padding='10px';header.append(th);}head.append(header);chainTable.append(head);
   const chainBody=node('tbody');chainTable.append(chainBody);chainScroll.append(chainTable);chainWrap.append(chainStatus,chainSource,chainAnalytics,chainScroll);root.append(chainWrap);
-  if(region==='IN' && ['NIFTY','BANKNIFTY','SENSEX'].includes(symbol)){
-    const link=node('a','Open '+symbol+' options decision →');
-    link.href='/decide/options?sym='+symbol;
-    root.append(link);
-  }
   container.hidden=false;container.append(root);
   let live=true,sequence=0,controller=null,timeout=null,result=null,retryAt=0;
   let chainController=null,chainTimeout=null,chainSequence=0,chainResult=null,chainRetryAt=0;
