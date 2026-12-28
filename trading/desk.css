@@ -1043,3 +1043,10 @@ body{font-variant-numeric:tabular-nums}
   .sidebar .desk-links nav{display:grid}
   .sidebar .desk-links a{white-space:normal;padding:10px 4px}
 }
+
+/* Keep the market view and the contract review visually distinct. */
+.evidence-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:16px 0}
+.evidence-summary div{background:#091e335e;border:1px solid #ffffff26;border-radius:10px;padding:11px 14px}
+.evidence-summary dt{color:#a9dcd7;font-size:12px;font-weight:600}
+.evidence-summary dd{margin:5px 0 0;font-size:16px;font-weight:650;color:white;line-height:1.35;overflow-wrap:anywhere}
+@media(max-width:480px){.evidence-summary div{padding:9px}.evidence-summary dd{font-size:14px}}

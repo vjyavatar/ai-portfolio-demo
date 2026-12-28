@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Decide · India options | Celesys</title>
-<link rel="stylesheet" href="/trading/decide.css?v=20261228-group"><script type="module" src="/trading/decide.mjs?v=studio"></script>
+<link rel="stylesheet" href="/trading/decide.css?v=20261229-evidence"><script type="module" src="/trading/decide.mjs?v=20261229-evidence"></script>
 </head><body>
 <header><nav aria-label="Decide"><a href="/" class="brand"><b>C</b> CELESYS</a><span>Decide</span><a id="desk" href="/trading/?region=IN&amp;sym=NIFTY">Trading desk</a><a href="/decide/options" aria-current="page">India options</a></nav></header>
 <main>
@@ -11,19 +11,21 @@
 <label><input id="auto" type="checkbox" checked> Refresh every minute</label></div>
 <div class="grid">
 <section class="hero"><div class="line"><small id="market"></small><b id="price">—</b></div>
+<div id="quality"></div>
 <div id="decision" role="status"><h2 id="title">Checking…</h2><p id="why"></p></div>
-<div class="levels"><div>Trigger<strong id="entry">—</strong></div><div>Stop<strong id="stop">—</strong></div><div>Target<strong id="target">—</strong></div></div>
+<div id="action"><small>NEXT CHECK</small><p id="instruction"></p></div>
+<div class="levels" hidden><div>Index trigger<strong id="entry">—</strong></div><div>Stop<strong id="stop">—</strong></div><div>Target<strong id="target">—</strong></div></div>
 <div id="distance" hidden></div><p id="unit">Index points only · No option premium forecast</p>
 <div class="line"><button id="track" disabled>Track paper setup</button><label><input type="checkbox" id="voice"> Voice alerts</label></div></section>
-<section><small>DECISION CHECKS</small><h3>What needs to pass?</h3><ul id="checks"></ul>
+<section><small>DECISION CHECKS</small><h3 id="progress">Checking evidence</h3><div id="meter" aria-hidden="true"><i></i><i></i><i></i><i></i></div><ul id="checks"></ul>
 <p id="next"></p><p id="feed-status" role="status"></p></section></div>
-<section class="chain"><div class="line"><div><small>NEAR THE MONEY</small><h3 id="expiry">Option chain</h3></div><a href="/options/india">India option chain →</a></div>
+<section class="chain"><div class="line"><div><small>CONTRACT EVIDENCE</small><h3 id="expiry">Option chain</h3></div><a href="/options/india">India option chain →</a></div>
 <p id="feed"></p><div id="table" hidden><table><thead><tr><th>CE bid / ask</th><th>Strike</th><th>PE bid / ask</th></tr></thead><tbody></tbody></table></div>
 <p id="source"></p></section>
 <details><summary>How triggers, exits and alerts work</summary>
 <p>CE means call and PE means put. A watch appears only after a completed five-minute index setup and a recent chain check. The trigger is the index quote that confirmed the setup. It is not an order price.</p>
 <p>Track freezes these levels for a paper exercise. A call watch ends at or below the stop or at or above the target. A put watch uses the opposite direction. A confirmed reversal or session end also ends the watch. No automatic re-entry.</p>
-<p>Keep this tab visible. Alerts check sampled index quotes and may miss moves between checks. Changing index or reloading clears the watch. Bid and ask share a feed snapshot time. Confirm premiums and liquidity independently. Options can lose the full premium.</p>
+<p>Keep this tab visible. Alerts check sampled index quotes and may miss moves between checks. Changing index or reloading clears the watch. Rows require a recent feed timestamp. Individual bid and ask times are unverified. Confirm premiums and liquidity independently. Options can lose the full premium.</p>
 </details>
 <footer><a href="/india">India stocks</a> · Research only · No orders or guaranteed outcomes · <a href="/methodology">Methodology</a></footer>
 </main></body></html>

@@ -1,8 +1,8 @@
-import {assess,monitor,chainOK,symbols} from './plan.mjs';
+import {assess,monitor,chainOK,symbols,referenceStrike,usableBook,spotOK} from './plan.mjs?v=20261229-evidence';
 const el=id=>document.getElementById(id);
 const show=(id,v)=>{if(el(id).textContent!==v)el(id).textContent=v};
 const fmt=x=>Number.isFinite(x)&&x>0?x.toLocaleString('en-IN',{maximumFractionDigits:2}):'—';
-const time=x=>Number.isFinite(x)&&x>0?new Date(x*1000).toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour12:false})+' IST':'time unknown';
+const time=x=>Number.isFinite(x)&&x>0?new Date(x*1000).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit',timeZone:'Asia/Kolkata',hour12:false})+' IST':'time unknown';
 const now=()=>Date.now()/1000;
 const query=new URLSearchParams(location.search).get('sym');
 let lastAlert;
@@ -13,24 +13,42 @@ function alertChange(message){
     speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(sym+'. '+message));
   }
 }
+let tableKey;
 function table(){
-  const valid=chainOK(chain,sym,now());
-  if(valid&&chain.source==='Angel One SmartAPI')show('feed-status','');
+  const t=now(),valid=chainOK(chain,sym,t);
+  const key=valid?JSON.stringify([sym,chain.expiry,chain.spot_feed_time,assess(report,chain,sym,t).gates[2],chain.rows.map(row=>[row.strike,...[row.call,row.put].map(l=>usableBook(l,t)?[l.bid,l.ask]:null)]),spotOK(report,sym,t)]):null;
+  if(key&&key===tableKey)return;
+  tableKey=key;
+
   el('table').hidden=!valid;
   show('expiry',valid?'Expiry · '+chain.expiry:'Option chain');
-  show('feed',valid?chain.source+' · '+chain.rows.length+' strikes · Spot time '+time(chain.spot_feed_time)+' · Snapshot only':
+  show('feed',valid?chain.source+' · '+chain.rows.length+(chain.rows.length===1?' strike':' strikes')+' · Spot time '+time(chain.spot_feed_time)+' · Snapshot only':
     waiting?'Checking contract availability…':'No verified contracts. Premiums and strikes are unavailable.');
   const body=document.querySelector('tbody');body.replaceChildren();
   if(!valid)return;
-  const spot=chain.spot||report?.price;
+  const spot=report?.price||chain.spot;
   const rows=[...chain.rows].sort((a,b)=>Math.abs(a.strike-spot)-Math.abs(b.strike-spot)).slice(0,5);
-  const nearest=rows[0];
-  const prices=x=>x?.bid>0&&x.ask>=x.bid?fmt(x.bid)+' / '+fmt(x.ask):'—';
+  const nearest=spotOK(report,sym,t)&&assess(report,chain,sym,t).gates[2]?referenceStrike(chain.rows,spot,chain.spot):null;
+  const prices=x=>usableBook(x,t)?fmt(x.bid)+' / '+fmt(x.ask):'—';
   for(const row of rows.sort((a,b)=>a.strike-b.strike)){
     const tr=body.insertRow();if(row===nearest&&spot)tr.className='near';
     for(const value of [prices(row.call),fmt(row.strike),prices(row.put)])tr.insertCell().textContent=value;
   }
 }
+function nextStep(title,state){
+  if(ended)return 'Clear the watch before evaluating another setup.';
+  if(title==='Monitoring paused')return 'Check the current index directly with your broker.';
+  if(plan)return 'Watch the frozen stop and target. Refreshes can miss moves between checks.';
+  if(waiting)return 'Waiting for the data sources to respond.';
+  if(title==='Outside session')return 'Recheck during the next regular session after a five-minute candle closes.';
+  return [
+    'Refresh the index and verify the source time before considering a direction.',
+    'Wait for the next completed five-minute candle, then check the setup again.',
+    'Refresh the index and chain together. Check the expiry and available strikes.',
+    'Check the current spread, volume and open interest with your broker.'
+  ][state.gates.indexOf(false)]||'Track the index on paper. The stop and target apply to the index, not the option premium.';
+}
+let lastChecks='';
 function paint(){
   const t=now(),state=assess(report,chain,sym,t),p=plan||state.plan;
   if(!report&&waiting){state.title='Checking index…';state.why='Waiting for the latest index quote and closed candles.'}
@@ -48,6 +66,18 @@ function paint(){
   }
   if(!waiting&&!plan&&!p)lastAlert=null;
   previous=title;
+  show('quality',plan?'PAPER WATCH':spotOK(report,sym,t)?'RECENT INDEX QUOTE':report?.price?'REFERENCE ONLY · NOT CURRENTLY VERIFIED':'NO VERIFIED PRICE');
+  show('instruction',nextStep(title,state));
+  document.querySelector('.levels').hidden=!p;
+  el('unit').hidden=!p;
+  el('track').hidden=!p;
+  show('progress',state.gates.filter(Boolean).length+' of 4 checks passed');
+  const key=state.gates.join();
+  if(key!==lastChecks){
+    lastChecks=key;
+    Array.from(el('meter').children).forEach((node,i)=>node.classList.toggle('ok',state.gates[i]));
+    renderChecks(state);
+  }
   show('title',title);show('why',why);
   el('decision').classList.toggle('ready',!!state.plan&&!plan);
   show('price',fmt(report?.price)+(report?.price&&!report?.quote_time?' *':''));show('market',sym+' · '+(sym==='SENSEX'?'BSE':'NSE')+' / POINTS');
@@ -60,6 +90,11 @@ function paint(){
   }
   show('unit',p?(p.up?'CE':'PE')+' · '+fmt(p.strike)+' reference strike · '+p.expiry+' · Index levels only':'Index points only · No option premium forecast');
   el('track').disabled=!p;show('track',plan?'Clear watch':'Track paper setup');
+  show('next',report?'Index · '+(report.quote_source||report.source||'Unverified')+' · '+(report.quote_time?time(report.quote_time):'* time unverified')+
+    ' / Last 5m close · '+time(report.bar_close_time):'No verified source yet.');
+  show('source',waiting?'Fetching chain…':chainOK(chain,sym,t)?'₹ per unit · Dashes mean missing, invalid or outdated quotes. Individual bid and ask times are unverified.':'No synthetic prices used.');
+}
+function renderChecks(state){
   el('checks').replaceChildren(...labels.map((label,i)=>{
     const li=document.createElement('li'),tag=document.createElement('b');
     const pending=state.gates.indexOf(false)===i;
@@ -67,9 +102,6 @@ function paint(){
     tag.textContent=state.gates[i]?'Passed':pending?'Wait':'Pending';
     li.append(label,tag);return li;
   }));
-  show('next',report?'Index · '+(report.quote_source||report.source||'Unverified')+' · '+(report.quote_time?time(report.quote_time):'* time unverified')+
-    ' / Last 5m close · '+time(report.bar_close_time):'No verified source yet.');
-  show('source',waiting?'Fetching chain…':chainOK(chain,sym,t)?'Bid / ask in ₹ · Individual quote times unverified. Check current prices with your broker.':'No synthetic prices used.');
 }
 async function get(path,signal,timeout){
   try{
@@ -89,7 +121,7 @@ async function load(){
   const request=get('existing-option-chain'+suffix,signal,55000);
   const data=await get('trading-desk/research'+suffix,signal,25000);
   if(signal.aborted)return;
-  report=data; chain=null;table();paint();
+  report=data; chain=null;tableKey=null;table();paint();
   const snapshot=await request;
   if(signal.aborted)return;
   chain=snapshot;waiting=false;el('refresh').disabled=false;paint();table();
@@ -110,7 +142,7 @@ el('voice').disabled=!window.speechSynthesis;
 el('voice').onchange=()=>{if(el('voice').checked)alertChange('Voice alerts on');else speechSynthesis.cancel()};
 function tick(){
   if(document.hidden)return;
-  if(chain&&!el("table").hidden&&!chainOK(chain,sym,now()))table();
+  if(chain)table();
   if(el('auto').checked&&!waiting&&now()>=next)load();
   show('clock',waiting?'Refreshing…':el('auto').checked?'Next check in '+Math.max(0,Math.ceil(next-now()))+'s':'Manual refresh');
   paint();

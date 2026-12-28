@@ -34,3 +34,23 @@ test('chain identity, timing and liquidity checks fail closed',()=>{
  for(const change of [{bid:0},{bid:90},{ask:90},{oi:null},{feed_time:t-100},{feed_time:t+3},{volume:0}])
   assert.equal(run({},{rows:[{strike:25000,call:{...leg,...change}}]}).plan,null);
 });
+
+test('incomplete and ambiguous strike coverage cannot start a watch',()=>{
+ const rows=[25000,25050].map(strike=>({strike,call:leg,put:leg}));
+ const at=price=>({price,scenario:{...r.scenario,entry:price}});
+ assert.equal(run({},{rows:[{strike:30000,call:leg}]}).plan,null);
+ assert.equal(run(at(25024),{rows,spot:25026}).plan,null);
+ assert.equal(run(at(25025),{rows,spot:25025}).plan,null);
+ assert.equal(run(at(25024),{rows,spot:25023}).plan.strike,25000);
+});
+test('conflicting directions and missing session bounds cannot start a watch',()=>{
+ for(const patch of [{bias:'BEARISH'},{bias:'MIXED'},{session_start:null},{quote_source:' '}])
+  assert.equal(run(patch).plan,null);
+ assert.match(run({bar_close_time:t-300}).why,/five-minute/);
+});
+import {usableBook} from '../trading/plan.mjs';
+test('displayed bids expire at 90s and reject crossed or malformed prices',()=>{
+ assert.equal(usableBook({...leg,feed_time:t-89},t),true);
+ for(const patch of [{feed_time:t-90},{feed_time:null},{feed_time:t+1},{bid:82},{bid:'80'},{ask:0}])
+  assert.equal(usableBook({...leg,...patch},t),false);
+});

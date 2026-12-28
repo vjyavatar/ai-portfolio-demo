@@ -16,14 +16,64 @@ function fields(id, rows) {
     b.textContent=value; row.append(label,b); return row;
   }));
 }
+function quoteTime(q){
+  if(q.as_of_estimated || typeof q.as_of!=="string" || !/(Z|[+-]\d\d:\d\d)$/.test(q.as_of))return null;
+  const time=Date.parse(q.as_of);
+  return num(time)&&time<=Date.now()?time:null;
+}
 function freshness(q) {
   if(q.quality==="STALE") return "Cached · stale";
   if(q.quality==="LAST_CLOSE") return "Last close";
   if(q.quality==="DELAYED" || q.delay_seconds>0 || q.provider_quality==="DELAYED") return "Delayed";
-  const age=Date.now()-Date.parse(q.as_of);
-  if(q.as_of_estimated || !num(age) || age<0) return "Time unverified";
-  if(age>90000) return "Stale snapshot";
+  const time=quoteTime(q);
+  if(time===null)return "Time unverified";
+  const age=Date.now()-time;
+  if(age>=90000) return "Stale snapshot";
   return q.quality==="LIVE" && q.provider_quality==="LIVE" && q.session==="OPEN" ? "Recent quote" : "Unverified";
+}
+const measureNames={trend:"Trend",valuation:"Valuation",momentum:"Momentum",risk:"Risk"};
+const known=item=>item?.used===true&&num(item.score)&&item.score>=0&&item.score<=100;
+function assessment(q){
+  const v=q.verdict||{};
+  const rows=Array.isArray(v.pillars)?v.pillars:[];
+  const measures=Object.keys(measureNames).map(key=>rows.find(item=>item?.key===key));
+  const used=measures.filter(known);
+  const missing=measures.map((item,i)=>known(item)?null:Object.values(measureNames)[i]).filter(Boolean);
+  const validWeights=rows.length===4&&measures.every(m=>num(m?.weight)&&m.weight>0);
+  const sum=items=>items.reduce((total,m)=>total+m.weight,0);
+  const weight=validWeights?sum(used)/sum(measures):null;
+  const coverage=validWeights&&num(v.coverage)&&Math.abs(weight-v.coverage)<0.005&&v.coverage<=1&&v.coverage>=0?weight:null;
+  const score=used.length?used.reduce((total,m)=>total+m.weight*m.score,0)/sum(used):null;
+  // The backend labels unrounded scores and publishes one decimal place.
+  const bands={Constructive:[72,100],Balanced:[58,72],Cautious:[45,58],Defensive:[0,45]};
+  const enough=coverage!==null&&coverage>=.75&&num(v.score)&&v.score>=0&&v.score<=100&&num(score)&&Math.abs(score-v.score)<=.11&&
+    Object.hasOwn(bands,v.label)&&v.score>=bands[v.label][0]&&v.score<=bands[v.label][1];
+  const recent=freshness(q)==="Recent quote";
+  const lastClose=q.quality==="LAST_CLOSE"&&q.session!=="OPEN"&&quoteTime(q)!==null;
+  const index=indices.includes(q.symbol);
+  let rating="Limited evidence";
+  if(index)rating="Index overview";
+  else if(enough&&recent)rating=v.label+" · "+fmt(v.score)+" / 100";
+  else if(enough&&lastClose)rating="At last close · "+v.label+" · "+fmt(v.score)+" / 100";
+  const weakest=used.slice().sort((a,b)=>a.score-b.score)[0];
+  let focus=index?"Check the underlying index and contract expiry.":missing.length?"Missing measures · "+missing.join(", "):
+    weakest?"Lowest score · "+measureNames[weakest.key]+" ("+fmt(weakest.score)+"/100)":"Measures unavailable";
+  if(!index&&coverage===null)focus="The supplied measures do not confirm coverage.";
+  let next="Review the lowest score and compare it with a peer before drawing conclusions.";
+  if(!recent)next=lastClose?"Closing prices are historical. Refresh when the market opens.":"Refresh the snapshot and verify the exchange timestamp before using the price.";
+  else if(index)next="Open Options decision for the contract and risk checks.";
+  else if(!enough)next="Score withheld. Check missing or inconsistent measures in the source report.";
+  else if(missing.length)next="Check the missing inputs against the company report.";
+  return {rating,focus,next,coverage,recent};
+}
+function updateEvidence(q){
+  const a=assessment(q);
+  set("rating",a.rating);
+  set("focus",a.focus);
+  set("next-check",a.next);
+  $("quality").dataset.recent=String(a.recent);
+  set("quality",freshness(q));
+  set("coverage",indices.includes(q.symbol)?"Index points · Stock ratings do not apply.":(a.coverage===null?"Coverage unverified":fmt(100*a.coverage)+"% of model weight covered")+" · Expand a measure for its inputs. Scores are research summaries, not win probabilities.");
 }
 let pinned=null;
 function compare(q){
@@ -42,7 +92,11 @@ function compare(q){
     rows.push([label,format(pinned.features?.[key]),format(q.features?.[key])]);
   }
   for(const row of rows)for(const v of row){const cell=document.createElement("span");cell.textContent=v;grid.append(cell)}
-  set("compare-note","Captured separately. "+[pinned,q].map(x=>x.symbol+" · "+freshness(x)+" · "+(x.as_of&&!x.as_of_estimated?ist(x.as_of):"time unverified")).join(" / "));
+  comparisonTime(q);
+}
+function comparisonTime(q){
+  if(!pinned||$("comparison").hidden)return;
+  set("compare-note","Captured separately. "+[pinned,q].map(x=>x.symbol+" · "+freshness(x)+" · "+(quoteTime(x)!==null?ist(x.as_of):"time unverified")).join(" / "));
 }
 $("pin").onclick=()=>{if(snapshot){pinned=snapshot;compare(snapshot)}};
 $("clear-pin").onclick=()=>{pinned=null;$("pinned").hidden=true;if(snapshot)compare(snapshot)};
@@ -54,22 +108,19 @@ function overview(q){
     n.textContent=pct(value);n.className=value>0?"positive":value<0?"negative":"";
     box.append(label,n);returns.append(box);
   }
-  const covered=num(v.coverage)&&v.coverage>=0.75&&v.coverage<=1&&num(v.score)&&v.score>=0&&v.score<=100;
-  const valid=covered&&!index&&q.quality!=="STALE";
-  set("rating",index?"Index overview":valid?v.label+" · "+fmt(v.score)+" / 100":"Limited evidence");
+  updateEvidence(q);
   const avg=num(f.sma50)&&num(f.sma200)&&f.sma50>0&&f.sma200>0;
   const trend=!avg?"Moving averages unavailable.":q.price>Math.max(f.sma50,f.sma200)?"Above both the 50-day and 200-day averages.":q.price<Math.min(f.sma50,f.sma200)?"Below both the 50-day and 200-day averages.":"Between the 50-day and 200-day averages.";
   set("summary",trend+(num(f.perf_1m)?" Monthly move "+pct(f.perf_1m)+".":""));
   const group=$("pillars");group.replaceChildren();
   if(!index&&Array.isArray(v.pillars))for(const item of v.pillars){
     const card=document.createElement("details"),label=document.createElement("summary"),bar=document.createElement("progress");
-    const known=item.used&&num(item.score)&&item.score>=0&&item.score<=100;
-    label.textContent=item.label+" · "+(known?fmt(item.score):"Missing");
+    if(!item||!Object.hasOwn(measureNames,item.key))continue;
+    label.textContent=measureNames[item.key]+" · "+(known(item)?fmt(item.score):"Missing");
     card.append(label);
-    if(known){bar.max=100;bar.value=item.score;bar.setAttribute("aria-label",item.label);label.append(bar)}
+    if(known(item)){bar.max=100;bar.value=item.score;bar.setAttribute("aria-label",item.label);label.append(bar)}
     card.append(document.createTextNode(item.note||"Input unavailable."));group.append(card);
   }
-  set("coverage",index?"Index points · Open Options decision for entry checks.":(num(v.coverage)?fmt(100*v.coverage)+"% of model weight covered. ":"")+"Research score only. Expand a measure to see its inputs. This score does not estimate win probability.");
   compare(q);
 }
 function paint(q) {
@@ -79,9 +130,8 @@ function paint(q) {
   set("exchange",q.provider_symbol+"  /  "+(index?"INDEX POINTS":"INR"));
   set("name",q.name || symbol);set("price",price(p));set("change",index?fmt(q.change):num(q.change)?(q.change>0?"+":q.change<0?"−":"")+money(Math.abs(q.change)):"");
   $("change").style.color=q.change_pct<0?"#ffb5ac":"#93f1d4";
-  set("quality",freshness(q));
   set("source",[q.provider||"Provider unknown",q.session||"Session unknown",q.delay_seconds>0?fmt(q.delay_seconds/60)+" min delay":""].filter(Boolean).join(" · "));
-  set("stamp",q.as_of && !q.as_of_estimated && num(Date.parse(q.as_of))?"Quote time · "+ist(q.as_of):"Exchange time unavailable");
+  set("stamp",quoteTime(q)!==null?"Quote time · "+ist(q.as_of):"Exchange time unavailable");
   const gap=x=>num(x)&&x>0?pct((p/x-1)*100):"—";
   const relative=num(f.avg_volume)&&f.avg_volume>0&&num(q.volume)?fmt(q.volume/f.avg_volume)+"×":"—";
   set("kind",trading?"TRADING · READ ONLY":"STOCK RESEARCH");
@@ -161,6 +211,6 @@ $("symbol").oninput=()=>{reset();set("status","Select View snapshot to check thi
 document.querySelector("form").onsubmit=e=>{e.preventDefault();load($("symbol").value.trim().toUpperCase())};
 $("trading").onclick=()=>{trading=true;load(symbol||"NIFTY")};
 $("research").onclick=()=>{trading=false;load(indices.includes(symbol)?"RELIANCE":symbol||"RELIANCE")};
-function tick(){set("time",ist(Date.now()));if(snapshot)set("quality",freshness(snapshot))}
+function tick(){set("time",ist(Date.now()));if(snapshot){updateEvidence(snapshot);comparisonTime(snapshot)}}
 tick();setInterval(tick,10000);
 load(valid(params.get("sym")||"")?params.get("sym"):trading?"NIFTY":"RELIANCE");

@@ -67,3 +67,11 @@ form label{font-size:14px;color:#466377}#symbol{background:#f5f8fa;border-color:
 
 .bar [aria-current=page]{color:#066658;text-decoration:underline;text-underline-offset:7px;text-decoration-thickness:2px}
 @media(max-width:380px){.bar{height:auto;padding:12px;gap:8px 18px}.bar .logo{width:100%}}
+.evidence{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:16px 0 20px}
+.evidence div{padding:4px 12px;border-left:3px solid #a5c3d4}
+.evidence div:nth-child(2){border-color:#dfb15a}
+.evidence div:nth-child(2) small{color:#815416}
+.evidence div:last-child{border-color:#128471}
+.evidence p,.evidence #summary{font-size:15px;color:#264055;margin:4px 0 0}
+#quality[data-recent=true]{background:#caf7e8;color:#064938}
+@media(max-width:720px){.evidence{grid-template-columns:1fr;gap:10px}.evidence p,.evidence #summary{font-size:14px}}
