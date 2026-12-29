@@ -17,7 +17,7 @@
 .home-focus #ws-legacy-search .home-tries button{min-height:36px;font-size:14px;border-radius:20px}
 .home-focus #live-board{box-shadow:0 6px 22px #1e415806}
 .home-focus #live-board-clocks,.home-focus #market-fold summary{font-size:14px}
-.home-focus #home-paths{margin:0 0 18px}
+.home-focus #home-paths{margin:18px 0}
 #home-paths a{flex:1;gap:12px;justify-content:space-between;min-width:155px;padding:14px 18px}
 #home-paths a::after{content:'→';font-size:18px}
 #home-paths a:first-child{background:var(--atlas-ink);color:white}

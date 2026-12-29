@@ -16,6 +16,7 @@ From the repository root with Python 3.11+, FastAPI, Node, Python Playwright and
 
 ```sh
 python qa/page_matrix.py > page-results.jsonl
+python qa/compare_stocks.py
 python qa/page_matrix.py /india /decide/options analysis toptrades
 ```
 

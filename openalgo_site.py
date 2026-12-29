@@ -128,12 +128,12 @@ def page():
 body{font:16px system-ui,sans-serif;background:#f4f6f8;color:#172331;margin:0}
 main{max-width:850px;margin:48px auto;padding:24px}section{background:white;border:1px solid #d7dfe7;border-radius:12px;padding:24px;margin:18px 0}
 h1{font-size:32px;margin:0}a{color:#136347}li{margin:12px 0}p{line-height:1.5}
-</style><link rel="stylesheet" href="/static/atlas.css?v=20261229"></head><body class="next-view"><main><h1>Trading Next</h1>
+</style><link rel="stylesheet" href="/static/atlas.css?v=20261229"></head><body class="next-view"><main><nav class="atlas-links" aria-label="Decide"><a href="/trading/">← Trading desk</a><a href="/decide/options">India options</a></nav><h1>Trading Next</h1>
 <p>Independent OpenAlgo connection pilot · India · Read-only</p>
 <section><h2>Broker connection checks</h2><p>Authorized Celesys sign-in is required. These endpoints verify real responses from your configured OpenAlgo instance. No simulated prices or orders.</p>
 <ul><li><a href="/api/trading-next/status">Connection configuration</a></li>
 <li><a href="/api/trading-next/research?symbol=NIFTY">NIFTY quote and candles</a></li>
 <li><a href="/api/trading-next/research?symbol=BANKNIFTY">BANKNIFTY quote and candles</a></li>
 <li><a href="/api/trading-next/research?symbol=SENSEX">SENSEX quote and candles</a></li></ul></section>
-<section><h2>Release gate</h2><p>Live signal generation remains disabled until source timestamps, option contracts and risk controls are verified. This pilot does not replace the existing desk yet.</p></section>
+<section><h2>Why signals are disabled</h2><p>Live signal generation remains disabled until source timestamps, option contracts and risk controls are verified. This pilot does not replace the existing desk yet.</p></section>
 </main></body></html>""", headers={"Cache-Control": "no-store"})

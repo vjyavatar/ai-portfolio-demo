@@ -118,6 +118,18 @@ async def audit(browser, pages, width, group, path, tab='', label=''):
     stage = 'load'
     try:
         await page.goto(ORIGIN + path, wait_until='domcontentloaded', timeout=12000)
+        if not tab and path in ('/', '/research'):
+            stage = 'home shortcut placement'
+            await page.wait_for_selector('#home-paths')
+            placement = await page.evaluate("""() => {
+              const rect = id => document.querySelector(id).getBoundingClientRect();
+              const links = rect('#home-paths');
+              return links.top >= rect('.ws-topbar').bottom - 1 &&
+                     links.top >= rect('#ws-account').bottom - 1 &&
+                     links.bottom <= rect('#live-board').top + 1;
+            }""")
+            if not placement:
+                errors.append('home shortcuts overlap navigation or research')
         if tab:
             stage = 'account bootstrap'
             await page.wait_for_function("document.getElementById('email')?._celesysPatched")
