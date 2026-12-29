@@ -103,7 +103,7 @@ def analyze_chart(payload, symbol, region, now):
     # A quote from before the signal candle closed cannot confirm that breakout.
     # Do not reuse a signal after another complete five-minute candle is missing.
     freshness=bool(not out['quote_stale'] and not out['candle_stale'] and quote_time and price and price>0 and 0<=now-quote_time<=300 and bars
-        and 0<=now-out['bar_close_time']<=300 and quote_time>=out['bar_close_time'])
+        and 0<=now-out['bar_close_time']<300 and quote_time>=out['bar_close_time'])
     indicator_bars=history[-100:]+bars
     enough=len(bars)>=6 and len(indicator_bars)>=21
     full_session=bool(bars and bars[0]['time']==start)
@@ -128,19 +128,24 @@ def analyze_chart(payload, symbol, region, now):
     breakout=(direction=='BULLISH' and last['close']>prior_high) or (direction=='BEARISH' and last['close']<prior_low)
     volume_ok=relvol is not None and relvol>=1.2
     stretch=abs(last['close']-vwap)/atr if vwap and atr>0 else None
-    not_extended=stretch is not None and stretch<=3
-    out['metrics']=dict(ema9=e9,ema20=e20,vwap=vwap,relative_volume=relvol,atr14=atr,extension_atr=stretch)
+    # The scenario enters at the quote, so check that price as well as the close.
+    entry_stretch=abs(price-vwap)/atr if freshness and vwap and atr>0 else None
+    not_extended=stretch is not None and stretch<=3 and entry_stretch is not None and entry_stretch<=3
+    out['metrics']=dict(ema9=e9,ema20=e20,vwap=vwap,relative_volume=relvol,atr14=atr,extension_atr=stretch,entry_extension_atr=entry_stretch)
     stage('Trend analyst','pass' if direction!='MIXED' and vwap else 'watch',f'{direction.title()} alignment of EMA 9/20 and volume-weighted price.' if vwap else 'No usable volume; VWAP and direction are unavailable.')
     stage('Setup analyst','pass' if breakout and volume_ok else 'watch','Closed-bar breakout and volume confirmed.' if breakout and volume_ok else 'Needs a close beyond the prior three bars and relative volume ≥ 1.2×.')
-    stage('Risk critic','pass' if not_extended else 'blocked','Within three ATR of VWAP.' if not_extended else 'Extended entry or missing volatility evidence; wait for a better location.')
+    stage('Risk critic','pass' if not_extended else 'blocked',
+        'Close and current quote are within three ATR of VWAP.' if not_extended else
+        ('Wait for a current quote and completed candle with usable volume and volatility.' if entry_stretch is None else
+         'The close or current quote is too far from VWAP. Wait for a less extended setup.'))
     # A closed-bar setup is no longer usable if the current quote has reversed or run away.
-    quote_aligned=bool(freshness and price and atr>0 and (
-        (direction=='BULLISH' and price>max(prior_high,vwap or 0) and price<=last['close']+0.75*atr) or
-        (direction=='BEARISH' and price<min(prior_low,vwap or float('inf')) and price>=last['close']-0.75*atr)))
+    quote_aligned=bool(freshness and atr>0 and abs(price-last['close'])<=0.75*atr and (
+        (direction=='BULLISH' and price>max(prior_high,vwap or 0)) or
+        (direction=='BEARISH' and price<min(prior_low,vwap or float('inf')))))
     stage('Quote guard','pass' if quote_aligned else 'blocked',
         'Current quote still supports the closed-bar setup, within 0.75 ATR of its close.' if quote_aligned else
         ('Source quote or closed-bar timing is unverified; alignment cannot be confirmed.' if not freshness else
-         'Current quote invalidated the breakout or moved too far beyond the signal close.'))
+         'Current quote invalidated the breakout or moved too far from the signal close.'))
     eligible=all((freshness,enough,full_session,market_open,breakout,volume_ok,not_extended,quote_aligned,atr>0))
     if eligible:
         out['verdict']='LONG_RESEARCH' if direction=='BULLISH' else 'BEARISH_RESEARCH'

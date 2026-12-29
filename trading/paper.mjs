@@ -11,9 +11,9 @@ export function fresh(report, now = Date.now() / 1000) {
     report.bar_close_time >= report.session_start &&
     report.quote_time >= report.bar_close_time &&
     now >= report.bar_close_time &&
-    now - report.bar_close_time <= 300 &&
+    now - report.bar_close_time < 300 &&
     now >= report.quote_time &&
-    now - report.quote_time <= 300
+    now - report.quote_time < 300
   );
 }
 export function account(initial = 2000) {

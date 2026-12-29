@@ -29,10 +29,25 @@ function table(){
   const spot=report?.price||chain.spot;
   const rows=[...chain.rows].sort((a,b)=>Math.abs(a.strike-spot)-Math.abs(b.strike-spot)).slice(0,5);
   const nearest=spotOK(report,sym,t)&&assess(report,chain,sym,t).gates[2]?referenceStrike(chain.rows,spot,chain.spot):null;
-  const prices=x=>usableBook(x,t)?fmt(x.bid)+' / '+fmt(x.ask):'—';
+  function quoteCell(tr,leg){
+    const cell=tr.insertCell();
+    if(!usableBook(leg,t)){cell.textContent='—';return}
+    cell.textContent=fmt(leg.bid)+' / '+fmt(leg.ask);
+    const spread=100*(leg.ask/leg.bid-1);
+    const detail=document.createElement('span');
+    detail.className='spread';
+    detail.textContent=(Number.isFinite(spread)?spread.toFixed(2)+'%':'Unavailable')+' spread';
+    cell.append(detail);
+  }
   for(const row of rows.sort((a,b)=>a.strike-b.strike)){
     const tr=body.insertRow();if(row===nearest&&spot)tr.className='near';
-    for(const value of [prices(row.call),fmt(row.strike),prices(row.put)])tr.insertCell().textContent=value;
+    quoteCell(tr,row.call);
+    const strike=tr.insertCell();strike.textContent=fmt(row.strike);
+    if(row===nearest){
+      const ref=document.createElement('span');ref.className='spread';ref.textContent='Reference';
+      strike.append(ref);
+    }
+    quoteCell(tr,row.put);
   }
 }
 function nextStep(title,state){
@@ -67,7 +82,11 @@ function paint(){
   if(!waiting&&!plan&&!p)lastAlert=null;
   previous=title;
   show('quality',plan?'PAPER WATCH':spotOK(report,sym,t)?'RECENT INDEX QUOTE':report?.price?'REFERENCE ONLY · NOT CURRENTLY VERIFIED':'NO VERIFIED PRICE');
+  const elapsed=t-report?.quote_time;
+  show('elapsed',Number.isFinite(report?.quote_time)&&report.quote_time>0&&elapsed>=0?
+    (plan?'Index quote · ':'')+(elapsed<120?Math.floor(elapsed)+'s':elapsed<3600?Math.floor(elapsed/60)+'m':Math.floor(elapsed/3600)+'h')+' ago':'Quote time unavailable');
   show('instruction',nextStep(title,state));
+  show('check-label',plan?'LATEST CHECKS · WATCH LEVELS FROZEN':'DECISION CHECKS');
   document.querySelector('.levels').hidden=!p;
   el('unit').hidden=!p;
   el('track').hidden=!p;
@@ -83,13 +102,19 @@ function paint(){
   show('price',fmt(report?.price)+(report?.price&&!report?.quote_time?' *':''));show('market',sym+' · '+(sym==='SENSEX'?'BSE':'NSE')+' / POINTS');
   for(const k of ['entry','stop','target'])show(k,fmt(p?.[k]));
   const distance=el('distance');
-  distance.hidden=!p||!!ended||title==='Monitoring paused';
-  if(!distance.hidden){
-    const spot=plan?report.price:p.entry;
-    show('distance',fmt(Math.abs(spot-p.stop))+' pts to stop · '+fmt(Math.abs(p.target-spot))+' pts to target');
+  const showRisk=!!p&&!ended&&title!=='Monitoring paused';
+  distance.hidden=!showRisk||!plan;
+  el('risk-view').hidden=!showRisk;
+  if(showRisk){
+    const risk=Math.abs(p.entry-p.stop),reward=Math.abs(p.target-p.entry);
+    const ratio=reward/risk;
+    show('risk-summary',(plan?'At trigger · ':'')+'Risk '+fmt(risk)+' pts · Reward '+fmt(reward)+' pts · '+fmt(ratio)+'× risk');
+    el('risk-view').hidden=!Number.isFinite(ratio);
+    el('risk-bar').firstElementChild.style.width=(risk/(risk+reward)*100)+'%';
+    if(plan)show('distance',fmt(Math.abs(report.price-p.stop))+' pts to stop · '+fmt(Math.abs(p.target-report.price))+' pts to target');
   }
   show('unit',p?(p.up?'CE':'PE')+' · '+fmt(p.strike)+' reference strike · '+p.expiry+' · Index levels only':'Index points only · No option premium forecast');
-  el('track').disabled=!p;show('track',plan?'Clear watch':'Track paper setup');
+  el('track').disabled=!p||(!plan&&waiting);show('track',plan?'Clear watch':'Track paper setup');
   show('next',report?'Index · '+(report.quote_source||report.source||'Unverified')+' · '+(report.quote_time?time(report.quote_time):'* time unverified')+
     ' / Last 5m close · '+time(report.bar_close_time):'No verified source yet.');
   show('source',waiting?'Fetching chain…':chainOK(chain,sym,t)?'₹ per unit · Dashes mean missing, invalid or outdated quotes. Individual bid and ask times are unverified.':'No synthetic prices used.');
@@ -113,6 +138,7 @@ async function get(path,signal,timeout){
 async function load(){
   controller?.abort();controller=new AbortController();const {signal}=controller;
   next=now()+60;waiting=true;el('refresh').disabled=true;
+  if(!plan){report=chain=null;paint();table()}
   const suffix='?region=IN&symbol='+sym;
   fetch('/api/live/health',{signal:AbortSignal.any([signal,AbortSignal.timeout(9000)]),cache:'no-store'})
     .then(r=>r.ok?r.json():null).then(d=>{
@@ -128,6 +154,7 @@ async function load(){
 }
 function choose(s){
   window.speechSynthesis?.cancel();sym=s;report=chain=plan=ended=previous=lastAlert=null;
+  show('feed-status','');
   history.replaceState(null,'','?sym='+s);
   el('desk').href='/trading/?region=IN&sym='+s;
   for(const b of el('tabs').children)b.setAttribute('aria-pressed',b.textContent===s);
@@ -135,6 +162,7 @@ function choose(s){
 }
 for(const b of el('tabs').children)b.onclick=()=>{if(sym!==b.textContent)choose(b.textContent)};
 el('track').onclick=()=>{
+  if(!plan&&waiting)return;
   plan=plan?null:assess(report,chain,sym,now()).plan;ended=null;paint();
 };
 el('refresh').onclick=load;

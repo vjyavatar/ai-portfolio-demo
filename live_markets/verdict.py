@@ -177,7 +177,7 @@ def score(features: dict) -> dict:
             weight_used += weight
             weighted += value * weight
     coverage = weight_used / sum(WEIGHTS.values())
-    if weight_used <= 0 or coverage < 0.45:
+    if weight_used <= 0 or coverage < 0.50:
         label = "Insufficient"
         total = None
     else:

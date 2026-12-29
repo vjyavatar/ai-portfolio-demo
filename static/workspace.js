@@ -83,6 +83,8 @@ function openTool(t){if(!core.canOpen(t.group,t.tab,user())){status(t.label+' us
  // Only select submenus actually permitted by the original group renderer.
  const g=window.TAB_GROUPS[t.group];const buttons=[...document.querySelectorAll('#groupSubNav button')];const visible=buttons.some(b=>(b.getAttribute('onclick')||'').includes("'"+t.tab+"'"));
  if((g.tabs.length===1||visible)&&!(t.group==='trading'&&window._userRole==='trading'))window.switchTab(t.tab);
+ $('ws-related').textContent='More in '+taskFor(t);
+ $('ws-related').onclick=()=>showDirectory(taskFor(t));
  $('ws-legacy-context').hidden=false;$('ws-legacy-group').textContent=groupNames[t.group];$('ws-legacy-title').textContent=t.label;$('ws-legacy-help').textContent=t.description;$('ws-breadcrumb').textContent=groupNames[t.group]+' / '+t.label;status('Opened '+t.label+'. Existing account permissions and engine rules apply.');$('ws-legacy-context').scrollIntoView({block:'start'});document.body.classList.remove('ws-nav-open');}
 // Group by task without changing the underlying access rules or routing keys.
 const categories={

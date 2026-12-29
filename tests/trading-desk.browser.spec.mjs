@@ -14,8 +14,8 @@ test("decision, five-minute refresh, instrument isolation and market closure", a
       market_status:"OPEN",session_start:t-3600,session_end:t+3600,
       quote_time:t-5,bar_close_time:t-10,stale_cache:stale,
       bars:[{time:t-310,close:25000,open:25000,high:25001,low:24999,volume:100}],
-      stages:["Data steward","Session guard","Trend analyst","Setup analyst","Risk critic","Quote guard"].map(name=>({name,status:"pass"})),
-      verdict,bias:"BULLISH",reason:"Synthetic QA data only",paper_eligible:false}});
+      stages:["Data steward","Session guard","Trend analyst","Setup analyst","Risk critic","Quote guard","Research coordinator"].map(name=>({name,status:"pass"})),
+      verdict,bias:verdict==="BEARISH_RESEARCH"?"BEARISH":"BULLISH",reason:"Synthetic QA data only",paper_eligible:false}});
   });
   await page.route("**/api/trading-desk/options?*",route=>route.fulfill({json:{status:"WAIT",reason:"No contract"}}));
   await page.route("**/api/trading-desk/india-intelligence?*",route=>route.fulfill({json:{status:"WAIT",reason:"No verified contract",chain:{available:false},checks:[]}}));
@@ -32,6 +32,7 @@ test("decision, five-minute refresh, instrument isolation and market closure", a
   await page.clock.fastForward(300000);
   await expect.poll(()=>calls.filter(c=>c.region==="IN").length).toBe(previous+1);
   await expect(page.locator("#guided-action")).toHaveText("WAIT — CE BIAS");
+  await expect(page.locator("#evidence-track")).toContainText("Direction · passed");
   await expect(page.locator("#guided-confidence")).toContainText("ENTRY UNCONFIRMED");
   verdict="BEARISH_RESEARCH";
   await page.locator("#symbol").fill("BANKNIFTY");

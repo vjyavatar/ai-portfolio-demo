@@ -36,3 +36,31 @@ for (const [name,input,expected] of fixtures()) test(name,()=>assert.equal(class
 
 test("fresh warm-up is not an entry",()=>{const [,base]=fixtures().find(x=>x[0]==="India CE");const d=classify({...base,report:{...base.report,verdict:"WAIT",warming_up:true}});assert.equal(d.title,"WAIT — SESSION WARM-UP");assert.equal(d.contract,null);});
 test("stale candles block even a fresh quote",()=>{const [,base]=fixtures().find(x=>x[0]==="India CE");assert.equal(classify({...base,report:{...base.report,candle_stale:true}}).state,"UNAVAILABLE");});
+
+test("a fresh quote cannot revive an expired signal candle",()=>{
+ const [,base]=fixtures().find(x=>x[0]==="US contract conditional");
+ for(const [age,state] of [[299,"REVIEW"],[300,"UNAVAILABLE"],[301,"UNAVAILABLE"]]){
+   const report={...base.report,bar_close_time:base.now-age};
+   assert.equal(classify({...base,report}).state,state);
+ }
+});
+
+test("directional review requires unambiguous checks even with a matching option",()=>{
+ const [,base]=fixtures().find(x=>x[0]==="US contract conditional");
+ const stages=[...base.report.stages,{name:"Independent review",status:"watch"},
+               {name:"Research coordinator",status:"pass"}];
+ const report={...base.report,mode:"RESEARCH_ONLY",stages,bias:"BULLISH"};
+ assert.equal(classify({...base,report}).state,"REVIEW");
+ for(const change of [
+   {bias:"BEARISH"},{warming_up:true},{price_kind:"LAST_CLOSED_BAR"},
+   {stages:stages.slice(0,-1)},
+   {stages:[...stages,{name:"Risk critic",status:"watch"}]},
+   {stages:[...stages,{name:"Quote guard",status:"pass"}]},
+   {stages:[...stages,{name:"Research coordinator",status:"pending"}]},
+   {stages:[...stages,{name:"Source health",status:"unknown"}]}
+ ]){
+   const d=classify({...base,report:{...report,...change}});
+   assert.ok(["WAIT","UNAVAILABLE"].includes(d.state),JSON.stringify(change));
+   assert.equal(d.contract,null);
+ }
+});

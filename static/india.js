@@ -66,9 +66,29 @@ function assessment(q){
   else if(missing.length)next="Check the missing inputs against the company report.";
   return {rating,focus,next,coverage,recent};
 }
+function quoteAge(q){
+  const stamp=quoteTime(q);
+  if(stamp===null)return "";
+  const seconds=Math.floor((Date.now()-stamp)/1000);
+  if(seconds<120)return seconds+"s ago";
+  if(seconds<3600)return Math.floor(seconds/60)+"m ago";
+  if(seconds<86400)return Math.floor(seconds/3600)+"h ago";
+  return Math.floor(seconds/86400)+"d ago";
+}
+function reviewState(q,a){
+  if(!a.recent)return a.rating.startsWith("At last close")
+    ?"Historical review only · Refresh after the next open."
+    :"Current view unavailable · "+freshness(q)+". Verify a current quote before using the price.";
+  if(a.rating==="Limited evidence")return "Rating withheld · The available measures do not support a consistent score.";
+  if(a.rating==="Index overview")return "Index context only · Check the contract separately.";
+  return a.coverage<1?"Partial rating · Some measures are unavailable.":"";
+}
 function updateEvidence(q){
   const a=assessment(q);
   set("rating",a.rating);
+  set("quote-age",quoteAge(q));
+  const notice=reviewState(q,a);
+  if($("review-state").textContent!==notice)set("review-state",notice);
   set("focus",a.focus);
   set("next-check",a.next);
   $("quality").dataset.recent=String(a.recent);
@@ -79,15 +99,24 @@ let pinned=null;
 function compare(q){
   const active=!!pinned;
   $("pinned").hidden=!active;
-  set("pinned-name",active?pinned.symbol+" pinned · Choose another company to compare":"");
+  set("pinned-name",active?pinned.symbol+(pinned.symbol===q.symbol?" pinned · Choose another company to compare":" compared with "+q.symbol):"");
   set("pin",active?"Pin "+q.symbol+" instead":"Compare with another stock");
   $("pin").hidden=indices.includes(q.symbol)||pinned?.symbol===q.symbol;
   const visible=active&&pinned.symbol!==q.symbol&&!indices.includes(q.symbol);
   $("comparison").hidden=!visible;
+  $("peers").hidden=active||indices.includes(q.symbol);
+  $("peer-choices").replaceChildren(...stocks.filter(s=>s!==q.symbol).map(s=>{
+    const b=document.createElement("button");
+    b.textContent=s;
+    b.setAttribute("aria-label","Compare "+q.symbol+" with "+s);
+    b.onclick=()=>{pinned=q;load(s)};
+    return b;
+  }));
   if(!visible)return;
   set("compare-title","Snapshot comparison");
   const grid=$("compare-grid");grid.replaceChildren();
-  const rows=[["Measure",pinned.symbol,q.symbol],["Price",money(pinned.price),money(q.price)]];
+  const rows=[["Measure",pinned.symbol,q.symbol],["Price",money(pinned.price),money(q.price)],
+    ["Vs. 200-day average",...[pinned,q].map(x=>num(x.features?.sma200)&&x.features.sma200>0?pct((x.price/x.features.sma200-1)*100):"—")]];
   for(const [key,label,format] of [["perf_w","1 week",pct],["perf_1m","1 month",pct],["pe","P/E",fmt],["rsi","RSI",fmt]]){
     rows.push([label,format(pinned.features?.[key]),format(q.features?.[key])]);
   }
@@ -96,7 +125,8 @@ function compare(q){
 }
 function comparisonTime(q){
   if(!pinned||$("comparison").hidden)return;
-  set("compare-note","Captured separately. "+[pinned,q].map(x=>x.symbol+" · "+freshness(x)+" · "+(quoteTime(x)!==null?ist(x.as_of):"time unverified")).join(" / "));
+  const note="Captured separately. "+[pinned,q].map(x=>x.symbol+" · "+freshness(x)+" · "+(quoteTime(x)!==null?ist(x.as_of):"time unverified")).join(" / ");
+  if($("compare-note").textContent!==note)set("compare-note",note);
 }
 $("pin").onclick=()=>{if(snapshot){pinned=snapshot;compare(snapshot)}};
 $("clear-pin").onclick=()=>{pinned=null;$("pinned").hidden=true;if(snapshot)compare(snapshot)};
@@ -211,6 +241,15 @@ $("symbol").oninput=()=>{reset();set("status","Select View snapshot to check thi
 document.querySelector("form").onsubmit=e=>{e.preventDefault();load($("symbol").value.trim().toUpperCase())};
 $("trading").onclick=()=>{trading=true;load(symbol||"NIFTY")};
 $("research").onclick=()=>{trading=false;load(indices.includes(symbol)?"RELIANCE":symbol||"RELIANCE")};
-function tick(){set("time",ist(Date.now()));if(snapshot){updateEvidence(snapshot);comparisonTime(snapshot)}}
-tick();setInterval(tick,10000);
+function tick(){
+  if(document.hidden)return;
+  const stamp=ist(Date.now());
+  if($("time").textContent!==stamp)set("time",stamp);
+  if(!snapshot)return;
+  const age=quoteAge(snapshot);
+  if($("quote-age").textContent!==age)set("quote-age",age);
+  if($("quality").textContent!==freshness(snapshot))updateEvidence(snapshot);
+  if(pinned)comparisonTime(snapshot);
+}
+tick();setInterval(tick,1000);document.addEventListener("visibilitychange",tick);
 load(valid(params.get("sym")||"")?params.get("sym"):trading?"NIFTY":"RELIANCE");

@@ -11,9 +11,9 @@
     />
     <link rel="canonical" href="https://celesys.ai/trading/" />
     <link rel="stylesheet" href="/trading/desk.css?v=20261229-evidence" />
-    <script type="module" src="/trading/desk.js?v=20261229-evidence"></script>
+    <script type="module" src="/trading/desk.js?v=20261229-checks"></script>
     <script type="module" src="/trading/opportunities.mjs"></script>
-  </head>
+  <link rel="stylesheet" href="/static/atlas.css?v=20261229"></head>
   <body>
     <a class="skip" href="#main">Skip to research</a>
     <aside class="sidebar">
@@ -115,6 +115,7 @@
               <div><dt>Underlying</dt><dd id="guided-underlying">Checking</dd></div>
               <div><dt>Option contract</dt><dd id="guided-contract">Unverified</dd></div>
             </dl>
+            <div id="evidence-track" aria-label="Current research checks"></div>
             <div class="decision-tags"><span id="guided-source">SOURCE · UNVERIFIED</span><span id="guided-clock">CLOSE · UNKNOWN</span><span id="guided-confidence">CONFIDENCE · UNAVAILABLE</span></div>
             <p id="scan-status" class="scan-status">Auto-scan starting…</p>
           </div>

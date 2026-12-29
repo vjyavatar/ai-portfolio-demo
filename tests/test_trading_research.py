@@ -79,7 +79,40 @@ class ResearchTests(unittest.TestCase):
         r=analyze_chart(p,'SPY','US',n+500)
         self.assertEqual(r['verdict'],'WAIT');self.assertFalse(r['paper_eligible'])
     def test_closed_bar_age_boundary(self):
-        for elapsed,verdict in [(299,'LONG_RESEARCH'),(300,'WAIT')]:
-            p,n=fixture();p['chart']['result'][0]['meta']['regularMarketTime']=n+elapsed
+        # fixture() returns one second after the last candle closes.
+        for elapsed,verdict in [(299,'LONG_RESEARCH'),(300,'WAIT'),(301,'WAIT')]:
+            p,n=fixture();n-=1
+            p['chart']['result'][0]['meta']['regularMarketTime']=n+elapsed
             self.assertEqual(analyze_chart(p,'SPY','US',n+elapsed)['verdict'],verdict)
+    def test_quote_and_closed_bar_must_both_pass_risk_limits(self):
+        # A 101.20 close breaks 100.60. A 100.61 quote remains over
+        # resistance but has retreated 1.73 ATR. At 101.40 the quote
+        # moved only 0.59 ATR, yet its entry is 3.30 ATR above VWAP.
+        for bearish in (False, True):
+            for price, blocker in [(100.61, 'Quote guard'), (101.40, 'Risk critic'),
+                                   (101.10, None), (101.25, None)]:
+                with self.subTest(bearish=bearish, price=price):
+                    p, now = fixture()
+                    raw = p['chart']['result'][0]
+                    bars = raw['indicators']['quote'][0]
+                    bars['close'][-1], bars['high'][-1] = 101.20, 101.21
+                    if bearish:
+                        # Reflect the full market around 100, including the high/low swap.
+                        for key in ('open', 'high', 'low', 'close'):
+                            bars[key] = [200 - value for value in bars[key]]
+                        bars['high'], bars['low'] = bars['low'], bars['high']
+                        price = 200 - price
+                    raw['meta']['regularMarketPrice'] = price
+                    result = analyze_chart(p, 'SPY', 'US', now)
+                    if blocker:
+                        self.assertEqual(result['verdict'], 'WAIT')
+                        self.assertFalse(result['paper_eligible'])
+                        self.assertNotIn('scenario', result)
+                        passed = {stage['name']: stage['status'] for stage in result['stages']}
+                        self.assertEqual(passed[blocker], 'blocked')
+                        self.assertEqual(passed['Research coordinator'], 'blocked')
+                    else:
+                        expected = 'BEARISH_RESEARCH' if bearish else 'LONG_RESEARCH'
+                        self.assertEqual(result['verdict'], expected)
+                        self.assertEqual(result['scenario']['entry'], price)
 if __name__=='__main__':unittest.main()

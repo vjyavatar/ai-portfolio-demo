@@ -13127,7 +13127,7 @@ body{{padding:32px 20px 48px;overflow-wrap:anywhere}}
 .foot-copy,.edu-bar .edu-line{{color:#a6b9ca;font-size:13px}}
 .edu-bar{{position:static;max-width:720px;margin:20px auto;padding:16px;background:#121b2b;border-radius:12px}}
 .edu-bar .edu-lines{{gap:10px}}.edu-bar .edu-title,.edu-bar .edu-line strong{{font-size:13px;color:#ffb2a9}}
-</style></head><body>
+</style><link rel="stylesheet" href="/static/atlas.css?v=20261229"></head><body class="company-view">
 <div class="wrap"><a href="/" class="back">← Celesys home</a>
 <nav aria-label="Company" class="company-nav">{nav}</nav>
 <h1>{title}</h1>
@@ -57820,13 +57820,13 @@ async def today_page(email: str = ""):
   .lock-back { display: block; margin-top: 16px; color: #64748b; font-size: 12px; text-decoration: none; }
   .lock-back:hover { color: #1A3A78; }
 </style>
-</head>
-<body>
+<link rel="stylesheet" href="/static/atlas.css?v=20261229"></head>
+<body class="today-view">
 <div class="lock-card">
   <div class="lock-icon">🔒</div>
   <div class="lock-tag">DREAM TIER ONLY</div>
   <div class="lock-title">Today's Setups is a premium feature</div>
-  <div class="lock-desc">Sector-first institutional discovery — see which sectors are hot today and which stocks are setting up for breakouts within them. This is the BlackRock/Aladdin-style sector rotation tool.</div>
+  <div class="lock-desc">Compare sector momentum and review the stocks behind each move.</div>
   <div class="lock-feature"><strong>What you get:</strong> 24-sector heat map ranked by composite momentum (today + 5d + relative strength + volume + technical state). Top 5 hot sectors deep-scanned with constituent stocks classified READY/DEVELOPING/WATCH.</div>
   <div class="lock-feature"><strong>Use case:</strong> Stop missing opportunities like MU, SNDK, WDC — see all names in a hot sector together, not just the ones you happen to remember to check.</div>
   <a href="/" class="lock-back">← Back to Celesys</a>
@@ -57882,13 +57882,13 @@ async def today_page(email: str = ""):
   .footer-note { text-align: center; color: #94a3b8; font-size: 11px; padding: 24px; line-height: 1.5; }
   @media (max-width: 640px) { .stocks { grid-template-columns: 1fr; } .h1 { font-size: 20px; } }
 </style>
-</head>
-<body>
+<link rel="stylesheet" href="/static/atlas.css?v=20261229"></head>
+<body class="today-view">
 <div class="header">
   <div class="container">
     <a href="/" class="nav-link">← Back to Celesys</a>
-    <div class="h1">🔥 Today's Setups</div>
-    <div class="sub">Sector-first institutional discovery · Hot sectors first, top names within</div>
+    <div class="h1">Today’s Setups</div>
+    <div class="sub">Compare sectors, then review individual stocks</div>
   </div>
 </div>
 

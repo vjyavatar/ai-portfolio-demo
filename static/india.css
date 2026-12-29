@@ -75,3 +75,18 @@ form label{font-size:14px;color:#466377}#symbol{background:#f5f8fa;border-color:
 .evidence p,.evidence #summary{font-size:15px;color:#264055;margin:4px 0 0}
 #quality[data-recent=true]{background:#caf7e8;color:#064938}
 @media(max-width:720px){.evidence{grid-template-columns:1fr;gap:10px}.evidence p,.evidence #summary{font-size:14px}}
+
+/* Keep source age and limitations next to the assessment. */
+.quote-check,#peers,#peer-choices{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+#quote-age{color:#c6e6ef;font-size:13px}
+#review-state:empty{display:none}
+#review-state{padding:10px 14px;margin-bottom:16px;background:#fff6e3;border-left:3px solid #c0801c;color:#774710;font-size:14px;border-radius:5px}
+#peers{margin-top:18px;padding-top:14px;border-top:1px solid #dde6ef;gap:16px;color:#4d6376;font-size:14px}
+#peer-choices button{font-size:13px;padding:8px 12px;border-color:#c9dede;color:#045f59}
+#peer-choices button:hover{background:#edf9f5}
+#comparison{margin-top:18px}
+#compare-grid{grid-template-columns:minmax(0,1.3fr) repeat(2,minmax(0,1fr))}
+#compare-grid span:nth-child(6n+7),#compare-grid span:nth-child(6n+8),#compare-grid span:nth-child(6n+9){background:#f4f8fb}
+button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #b7760a;outline-offset:3px}
+@media(min-width:850px){#assessment .evidence{margin-block:18px 22px}#chips button{padding-inline:16px}}
+@media(max-width:720px){#peers{gap:8px}#peer-choices{display:grid;width:100%;grid-template-columns:repeat(auto-fit,minmax(92px,1fr))}#peer-choices button{min-height:42px;padding:6px}#chips button{min-height:39px}.bar{height:auto;min-height:60px;flex-wrap:wrap}}
