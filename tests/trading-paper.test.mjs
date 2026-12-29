@@ -95,3 +95,7 @@ test("stale bars and elapsed session cannot fabricate observed exits", () => {
     assert.equal(a.positions.length, 1);
   }
 });
+test("paper evidence expires at exactly five minutes", () => {
+  assert.equal(fresh(report(),1299),true);
+  assert.equal(fresh(report(),1300),false);
+});

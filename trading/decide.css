@@ -31,3 +31,17 @@ nav a:focus-visible{outline:2px solid #007867;outline-offset:2px}
 #meter i.ok{background:#087967}
 #next,#feed,#source{font-size:13px;color:#486177;overflow-wrap:anywhere}
 .hero,.chain{overflow-wrap:anywhere}
+.freshness{display:flex;gap:6px 14px;align-items:baseline;flex-wrap:wrap}
+#elapsed{color:#d4eef1;font-size:13px}
+#premium-note{padding-top:12px;border-top:1px solid #deebef;margin-top:12px;font-size:13px}
+#risk-bar{display:flex;background:#71d6be;border-radius:8px;overflow:hidden;height:6px;margin:6px 0}
+#risk-bar i{background:#ffa88c;border-right:2px solid #132c42}
+#risk-summary{font-size:13px;color:#d9ebed}
+caption{text-align:left;font-size:13px;color:#4a6275;margin-bottom:9px}
+.spread{display:block;color:#4c6576;font-size:12px;margin-top:2px}
+.near .spread{color:#075c50}
+th{background:#f4f7fa}
+#checks li:has(.hold){background:#fff9ee;border-radius:8px;padding-inline:10px}
+#checks li{gap:6px}
+#tabs button:focus-visible,label:focus-within,summary:focus-visible{outline:3px solid #c38630;outline-offset:3px}
+@media(max-width:480px){#tabs button{min-height:44px}.spread{font-size:11px}#risk-summary{line-height:1.6}.levels{gap:6px}#price{font-size:21px}}

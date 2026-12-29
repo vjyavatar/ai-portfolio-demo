@@ -128,7 +128,7 @@ def page():
 body{font:16px system-ui,sans-serif;background:#f4f6f8;color:#172331;margin:0}
 main{max-width:850px;margin:48px auto;padding:24px}section{background:white;border:1px solid #d7dfe7;border-radius:12px;padding:24px;margin:18px 0}
 h1{font-size:32px;margin:0}a{color:#136347}li{margin:12px 0}p{line-height:1.5}
-</style></head><body><main><h1>Trading Next</h1>
+</style><link rel="stylesheet" href="/static/atlas.css?v=20261229"></head><body class="next-view"><main><h1>Trading Next</h1>
 <p>Independent OpenAlgo connection pilot · India · Read-only</p>
 <section><h2>Broker connection checks</h2><p>Authorized Celesys sign-in is required. These endpoints verify real responses from your configured OpenAlgo instance. No simulated prices or orders.</p>
 <ul><li><a href="/api/trading-next/status">Connection configuration</a></li>

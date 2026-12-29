@@ -293,6 +293,27 @@ function renderGuidance() {
   action.classList.remove("action-review");
   $("guided-why").textContent=d.reason;
   refreshEvidence(d);
+  const track = $("evidence-track");
+  const showChecks = ["WAIT","BIAS","REVIEW"].includes(d.state);
+  track.hidden = !showChecks;
+  if (showChecks) {
+    const groups = [
+      ["Market", "Data steward", "Session guard"],
+      ["Direction", "Trend analyst", "Setup analyst"],
+      ["Risk", "Risk critic", "Quote guard"]
+    ];
+    const checks = Array.isArray(report?.stages) ? report.stages : [];
+    track.replaceChildren(...groups.map(([label,...names]) => {
+      const items = checks.filter(s => names.includes(s?.name));
+      const passed = names.every(name => items.filter(s => s.name === name).length === 1)
+        && items.every(s => s.status === "pass");
+      const tone = items.some(s => s.status === "blocked") ? "blocked" : passed ? "passed" : "pending";
+      const node = document.createElement("span");
+      node.dataset.tone = tone;
+      node.textContent = label + " · " + tone;
+      return node;
+    }));
+  }
   $("guided-source").textContent="SOURCE · "+(sample?"SAMPLE":report?.source==="market-data"?"UNAVAILABLE":report?.source||"UNVERIFIED");
   $("guided-clock").textContent="BAR CLOSE · "+time(report?.bar_close_time);
   $("guided-confidence").textContent="EVIDENCE CONFIDENCE · "+d.confidence;

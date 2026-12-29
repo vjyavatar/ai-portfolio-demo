@@ -93,6 +93,12 @@ class VerdictTests(unittest.TestCase):
         self.assertGreater(scored["coverage"], 0.45)
         self.assertTrue(any("P/E" in reason for reason in scored["reasons"]))
 
+    def test_valuation_and_momentum_alone_cannot_imply_a_direction(self):
+        result = verdict.score({"pe": 12, "perf_w": 3, "perf_1m": 5})
+        self.assertEqual(result["coverage"], 0.45)
+        self.assertIsNone(result["score"])
+        self.assertEqual(result["label"], "Insufficient")
+
     def test_missing_inputs_are_insufficient(self):
         scored = verdict.score({"price": 10})
         self.assertEqual(scored["label"], "Insufficient")

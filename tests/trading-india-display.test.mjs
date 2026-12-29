@@ -51,3 +51,17 @@ test('contradictory rating label cannot override the evidence',()=>{
  q.verdict.label='Defensive';
  assert.equal(read().rating,'Limited evidence');
 });
+test('source age and rating notice agree at expiry and never label a future quote as recent',()=>{
+  const now=Date.parse('2026-12-29T09:20:00+05:30');
+  const context={URLSearchParams,location:{search:''},Date:class extends Date {static now(){return now}}};
+  vm.runInNewContext(source.slice(0,source.indexOf('let pinned=')),vm.createContext(context));
+  const {q}=setup();
+  const message=()=>context.reviewState(q,context.assessment(q));
+  assert.equal(message(),'');
+  q.as_of=new Date(now-90000).toISOString();
+  assert.equal(context.quoteAge(q),'90s ago');
+  assert.match(message(),/Current view unavailable/);
+  q.as_of=new Date(now+2000).toISOString();
+  assert.equal(context.quoteAge(q),'');
+  assert.match(message(),/Time unverified/);
+});

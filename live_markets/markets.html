@@ -45,8 +45,8 @@ label,input,select,.cards>*{min-width:0;max-width:100%}
 .bar [aria-current=page]{color:#066658;text-decoration:underline;text-underline-offset:7px;text-decoration-thickness:2px}
 @media(max-width:380px){.bar{height:auto;padding:12px;gap:8px 18px}.bar .logo{width:100%}}
 </style>
-</head>
-<body>
+<link rel="stylesheet" href="/static/atlas.css?v=20261229"></head>
+<body class="board-view">
 <div class="market-nav"><div class="bar" role="navigation" aria-label="Markets"><a href="/" class="logo"><b>C</b> CELESYS</a><a href="/markets" aria-current="page">Market board</a><a href="/india">India stocks</a></div></div>
 <header>
   <div>
@@ -57,24 +57,34 @@ label,input,select,.cards>*{min-width:0;max-width:100%}
   <div class="clocks" id="clocks">Loading clocks…</div>
 </header>
 <main>
-  <section>
+  <nav class="atlas-links" aria-label="On the market board">
+    <a href="#overview">Indices</a><a href="#compare">Compare</a><a href="#watchlist">Watchlist</a>
+    <a href="#screener">Screener</a><a href="#contracts">Contracts</a><a href="#sources-panel">Sources</a>
+  </nav>
+  <section id="overview">
     <h2>Indices</h2>
     <p class="sub" id="index-note">Loading the US and India boards…</p>
     <div class="grid" id="indices"></div>
   </section>
-  <section>
-    <h2>Stock research</h2>
-    <p class="sub">The score mixes trend, valuation, momentum and risk when those inputs exist. Missing inputs are left out. This is not a buy or sell instruction.</p>
+  <section id="compare">
+    <h2>Compare stocks</h2>
+    <p class="sub">Compare trend, valuation, momentum and risk. Coverage shows the share of factor weight available. Below 50%, the score is withheld. Scores are not win probabilities.</p>
     <form class="row" id="lookup">
-      <label>Symbol <input id="symbol" value="AAPL" maxlength="24" autocomplete="off"></label>
+      <label>Symbol <input id="symbol" required value="AAPL" maxlength="24" autocomplete="off"></label>
+      <label>Compare with <input id="peer" value="RELIANCE.NS" placeholder="Optional" maxlength="24" autocomplete="off"></label>
       <label>Market
         <select id="region"><option value="">Auto</option><option value="US">United States</option><option value="IN">India</option></select>
       </label>
-      <button type="submit">Score</button>
+      <button type="submit">Review</button>
     </form>
-    <div class="cards" id="desk"></div>
+    <div id="pairs" class="atlas-links" aria-label="Example comparisons">
+      <button type="button" data-pair="AAPL,MSFT">Apple vs Microsoft</button>
+      <button type="button" data-pair="TCS.NS,INFY.NS">TCS vs Infosys</button>
+      <button type="button" data-pair="NVDA,AMD">NVIDIA vs AMD</button>
+    </div>
+    <div class="cards" id="desk" role="status"></div>
   </section>
-  <section>
+  <section id="watchlist">
     <h2>Watchlist</h2>
     <form class="row" id="watch-form">
       <input id="watch-input" aria-label="Watchlist symbols, separated by commas" value="AAPL, MSFT, NVDA, RELIANCE.NS, TCS.NS, HDFCBANK.NS" maxlength="180">
@@ -82,7 +92,7 @@ label,input,select,.cards>*{min-width:0;max-width:100%}
     </form>
     <div id="watch" role="status"></div>
   </section>
-  <section>
+  <section id="screener">
     <h2>Stock screener</h2>
     <p class="sub">A fixed sample of large names, sorted by the same research score. It is not the full S&amp;P 500 or Nifty 500.</p>
     <div class="row">
@@ -91,7 +101,7 @@ label,input,select,.cards>*{min-width:0;max-width:100%}
     </div>
     <div id="screen" role="status"></div>
   </section>
-  <section>
+  <section id="contracts">
     <h2>Option chain</h2>
     <p class="sub">US chains come from Yahoo’s delayed public feed, nearest expiry, strikes around spot. India F&amp;O uses the NSE chain when that request is allowed. Angel One stays on the private desk.</p>
     <form class="row" id="opt-form">
@@ -100,7 +110,7 @@ label,input,select,.cards>*{min-width:0;max-width:100%}
     </form>
     <div id="options" role="status"></div>
   </section>
-  <section>
+  <section id="sources-panel">
     <h2>Sources and limits</h2>
     <div id="sources"></div>
   </section>
@@ -124,12 +134,29 @@ function card(row){
   const volume = row.volume ? ` · vol ${vol(row.volume)}` : '';
   return `<article class="idx"><div class="nm">${row.flag||''} ${row.name||row.symbol}</div><div class="px">${num(row.price)} <span style="font-size:12px;color:var(--muted)">${row.currency||''}</span></div><div class="${cls(pct)}">${pct>0?'+':''}${num(pct)}%${volume}</div><div class="tag">${tag(row)}</div></article>`;
 }
+function safe(value){
+  const span=document.createElement('span');
+  span.textContent=String(value??'');
+  return span.innerHTML;
+}
 function verdictCard(row){
-  if(!row || row.success===false) return `<article class="idx"><h3>${row&&row.symbol||'Symbol'}</h3><p class="warn">${(row&&row.error)||'No price.'}</p></article>`;
-  const v = row.verdict || {};
-  const pillars = (v.pillars||[]).map(p=>`<div><strong>${p.label}</strong> ${p.used?p.score:'—'}</div>`).join('');
-  const reasons = (v.reasons||[]).map(r=>`<li>${r}</li>`).join('');
-  return `<article class="idx"><div class="nm">${row.symbol} · ${row.name||''}</div><div class="px">${num(row.price)} <span class="${cls(row.change_pct)}">${row.change_pct>0?'+':''}${num(row.change_pct)}%</span></div><div class="score">${v.score==null?'—':v.score}</div><div>${v.label||'Insufficient'}</div><div class="tag">${tag(row)}</div><div class="grid" style="margin-top:8px">${pillars}</div><ul class="reasons">${reasons}</ul><p class="sub">${v.disclaimer||''}</p></article>`;
+  if(!row || row.success!==true) return `<article class="idx"><h3>${safe(row?.symbol||'Symbol')}</h3><p class="warn">${safe(row?.error||'No verified price.')}</p></article>`;
+  const v=row.verdict||{};
+  const coverage=Number.isFinite(v.coverage)&&v.coverage>=0&&v.coverage<=1?v.coverage:null;
+  const usable=coverage>=0.5 && Number.isFinite(v.score);
+  const pillars=(v.pillars||[]).map(p=>{
+    const used=p.used===true&&Number.isFinite(p.score);
+    return `<div><strong>${safe(p.label)} <span>${used?num(p.score,1):'Missing'}</span></strong>
+      ${used?'<meter min="0" max="100" value="'+p.score+'" aria-label="Factor score"></meter>':''}</div>`;
+  }).join('');
+  return `<article class="idx"><div class="nm">${safe(row.symbol)} · ${safe(row.name)}</div>
+    <div class="px">${safe(row.currency)} ${num(row.price)} <span class="${cls(row.change_pct)}">${num(row.change_pct)}%</span></div>
+    <div class="tag">${safe(tag(row))}</div>
+    <div class="score">${usable?num(v.score,1)+' / 100':'Insufficient data'}</div>
+    <div class="coverage">${usable?safe(v.label)+' · ':''}${coverage===null?'Unknown coverage':num(100*coverage,0)+'% coverage'}</div>
+    <div class="evidence">${pillars}</div>
+    <details><summary>Why this result?</summary><ul class="reasons">${(v.reasons||[]).map(r=>'<li>'+safe(r)+'</li>').join('')}</ul>
+    <p class="sub">${safe(v.disclaimer)}</p></details></article>`;
 }
 async function get(url){const r=await fetch(url);if(!r.ok)throw Error('Request failed');return r.json();}
 function paintClocks(data){
@@ -149,25 +176,32 @@ async function loadBoard(){
   const sources = (data.sources||[]).map(s=>`<tr><td>${s.id}</td><td>${s.role}</td><td>${s.freshness}</td><td>${s.limit}</td><td>${s.cost}</td></tr>`).join('');
   $('sources').innerHTML = `<table><thead><tr><th>Source</th><th>Role</th><th>Freshness</th><th>Limit</th><th>Cost</th></tr></thead><tbody>${sources}</tbody></table>`;
 }
-async function score(symbol, region, host){
-  const q = new URLSearchParams({symbol});
-  if(region) q.set('region', region);
-  const row = await get('/api/live/verdict?'+q.toString());
-  host.insertAdjacentHTML('beforeend', verdictCard(row));
-}
+let lookupVersion=0;
 async function loadDesk(){
-  $('desk').innerHTML = '';
-  const results=await Promise.allSettled([
-    score('AAPL','US',$('desk')),
-    score('RELIANCE.NS','IN',$('desk'))
-  ]);
-  if(results.some(r=>r.status==='rejected')){
-    const note=document.createElement('p');
-    note.className='warn';
-    note.textContent='Some research scores are unavailable. Retry with a symbol above.';
-    $('desk').append(note);
-  }
+  const version=++lookupVersion;
+  const symbols=[...new Set(['symbol','peer'].map(id=>$(id).value.trim().toUpperCase()).filter(Boolean))];
+  const region=$('region').value;
+  $('desk').textContent=symbols.length?'Checking evidence…':'Enter a symbol.';
+  if(!symbols.length)return;
+  const cards=await Promise.all(symbols.map(async symbol=>{
+    const q=new URLSearchParams({symbol});
+    if(region)q.set('region',region);
+    try{return verdictCard(await get('/api/live/verdict?'+q));}
+    catch{return verdictCard({symbol,success:false,error:'Research unavailable. Retry shortly.'});}
+  }));
+  if(version===lookupVersion)$('desk').innerHTML=cards.join('');
 }
+$('pairs').addEventListener('click',event=>{
+  const pair=event.target.dataset.pair;
+  if(!pair)return;
+  [$('symbol').value,$('peer').value]=pair.split(',');
+  $('region').value='';
+  loadDesk();
+});
+$('lookup').addEventListener('input',()=>{
+  lookupVersion++;
+  $('desk').textContent='Selection changed. Choose Review to refresh.';
+});
 function watchKey(){return 'celesys-live-watch';}
 async function loadWatch(){
   const stored = localStorage.getItem(watchKey());
@@ -177,17 +211,31 @@ async function loadWatch(){
   const head = '<table><thead><tr><th>Symbol</th><th>Price</th><th>%</th><th>Volume</th><th>Freshness</th></tr></thead><tbody>';
   const body = (data.quotes||[]).map(row=>{
     if(!row.success) return `<tr><td>${row.symbol||''}</td><td colspan="4">${row.error||'unavailable'}</td></tr>`;
-    return `<tr><td>${row.symbol}</td><td>${num(row.price)}</td><td class="${cls(row.change_pct)}">${num(row.change_pct)}%</td><td>${vol(row.volume)}</td><td>${row.quality} · ${row.session}</td></tr>`;
+    return `<tr><td><button class="pick" type="button">${safe(row.symbol)}</button></td><td>${num(row.price)}</td><td class="${cls(row.change_pct)}">${num(row.change_pct)}%</td><td>${vol(row.volume)}</td><td>${row.quality} · ${row.session}</td></tr>`;
   }).join('');
   $('watch').innerHTML = head+body+'</tbody></table>';
 }
+let screenVersion=0;
 async function loadScreen(market){
+  const version=++screenVersion;
+  for(const code of ['US','IN'])$('screen-'+code.toLowerCase()).setAttribute('aria-pressed',String(code===market));
   $('screen').innerHTML = '<p class="sub">Scoring the sample…</p>';
-  const data = await get('/api/live/screen?market='+market);
-  const head = `<p class="sub">${data.universe||''}</p><table><thead><tr><th>Symbol</th><th>Price</th><th>%</th><th>Score</th><th>Read</th><th>Session</th></tr></thead><tbody>`;
-  const body = (data.results||[]).map(row=>`<tr><td>${row.symbol}</td><td>${num(row.price)}</td><td class="${cls(row.change_pct)}">${num(row.change_pct)}%</td><td>${row.verdict&&row.verdict.score!=null?row.verdict.score:'—'}</td><td>${row.verdict?row.verdict.label:''}</td><td>${row.quality} · ${row.session}</td></tr>`).join('');
+  const data = await get('/api/live/screen?market='+market).catch(()=>null);
+  if(version!==screenVersion)return;
+  if(!data)return unavailable('screen')();
+  const head = `<p class="sub">${data.universe||''}</p><table><thead><tr><th>Symbol</th><th>Price</th><th>%</th><th>Score</th><th>Coverage</th><th>Read</th><th>Session</th></tr></thead><tbody>`;
+  const body = (data.results||[]).map(row=>`<tr><td><button class="pick" type="button">${safe(row.symbol)}</button></td><td>${num(row.price)}</td><td class="${cls(row.change_pct)}">${num(row.change_pct)}%</td><td>${row.verdict&&row.verdict.score!=null?row.verdict.score:'—'}</td><td>${Number.isFinite(row.verdict?.coverage)?num(100*row.verdict.coverage,0)+'%':'—'}</td><td>${safe(row.verdict?.label)}</td><td>${row.quality} · ${row.session}</td></tr>`).join('');
   $('screen').innerHTML = head+body+'</tbody></table>';
 }
+for(const id of ['screen','watch'])$(id).addEventListener('click',event=>{
+  if(!event.target.matches('button.pick'))return;
+  $('symbol').value=event.target.textContent;
+  $('peer').value='';
+  $('region').value='';
+  loadDesk();
+  $('compare').scrollIntoView();
+  $('symbol').focus({preventScroll:true});
+});
 function optLeg(leg){if(!leg)return '—';return `${num(leg.bid)} / ${num(leg.ask)}`;}
 async function loadOptions(symbol){
   $('options').innerHTML = '<p class="sub">Requesting the chain…</p>';
@@ -200,7 +248,7 @@ async function loadOptions(symbol){
   const rows = (chain.rows||[]).map(row=>`<tr><td>${optLeg(row.call)}</td><td>${row.call&&row.call.open_interest!=null?vol(row.call.open_interest):'—'}</td><td>${num(row.strike)}</td><td>${optLeg(row.put)}</td><td>${row.put&&row.put.open_interest!=null?vol(row.put.open_interest):'—'}</td></tr>`).join('');
   $('options').innerHTML = `<p class="sub">${chain.provider} · ${chain.quality} · expiry ${chain.expiry||'—'} · spot ${num(chain.spot)}. ${chain.note||''}</p><table><thead><tr><th>Call bid / ask</th><th>Call OI</th><th>Strike</th><th>Put bid / ask</th><th>Put OI</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
-$('lookup').addEventListener('submit', async ev=>{ev.preventDefault();$('desk').innerHTML='';await score($('symbol').value,$('region').value,$('desk')).catch(unavailable('desk'));});
+$('lookup').addEventListener('submit', ev=>{ev.preventDefault();loadDesk();});
 $('watch-form').addEventListener('submit', ev=>{ev.preventDefault();localStorage.setItem(watchKey(), $('watch-input').value);loadWatch().catch(unavailable('watch'));});
 $('screen-us').addEventListener('click', ()=>loadScreen('US').catch(unavailable('screen')));
 $('screen-in').addEventListener('click', ()=>loadScreen('IN').catch(unavailable('screen')));
