@@ -25,6 +25,25 @@ class AngelOptionsTests(unittest.TestCase):
  def call(self,master=None,quotes=None):
   with patch.dict(os.environ,ENV,clear=True),patch('angel_options.time.time',return_value=self.now),patch('angel_options.time.sleep'),patch('angel_options._request',side_effect=[self.master if master is None else master,self.response([self.index]),self.response(self.quotes if quotes is None else quotes)]) as request:
    result=a.chain('NIFTY');return result,request
+ def test_login_in_progress_does_not_lock_the_chain_for_five_minutes(self):
+  with patch.dict(os.environ,ENV,clear=True),patch('angel_options.time.time',return_value=self.now),patch.object(a.angel_session,'jwt_token',side_effect=a.angel_session.LoginInProgress()):
+   waiting=a.chain('NIFTY')
+  self.assertEqual(waiting['status'],'UNAVAILABLE')
+  self.assertFalse(waiting['execution_enabled'])
+  self.assertEqual(a._retry_at,0)
+  recovered,_=self.call()
+  self.assertEqual(recovered['status'],'SNAPSHOT')
+  self.assertTrue(all(recovered['rows'][0][side] for side in ('call','put')))
+  self.assertFalse(recovered['execution_enabled'])
+
+ def test_transport_timeout_can_recover_after_one_minute(self):
+  with patch.dict(os.environ,ENV,clear=True),patch('angel_options.time.time',return_value=self.now),patch('angel_options._request',side_effect=a.angel_session.ProviderTimeout()):
+   waiting=a.chain('NIFTY')
+  self.assertEqual(waiting['retry_after'],self.now+60)
+  self.assertEqual(waiting['rows'],[])
+  self.now+=60
+  self.assertEqual(self.call()[0]['status'],'SNAPSHOT')
+
  def test_instrument_book_is_parsed_outside_this_process(self):
   raw=json.dumps([
    dict(symbol='Nifty 50',token='1',instrumenttype='AMXIDX',exch_seg='NSE',name='NIFTY'),

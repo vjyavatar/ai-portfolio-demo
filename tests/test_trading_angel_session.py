@@ -200,10 +200,10 @@ class AngelSessionTests(unittest.TestCase):
         self.assertNotIn("998877", session.login_status()["error"])
 
     def test_probe_logs_success_once_and_records_status(self):
-        with patch.dict(os.environ, API, clear=True), patch.object(session, "jwt_token", return_value="minted") as token, \
+        with patch.dict(os.environ, API, clear=True), patch.object(session, "_login", return_value="minted") as token, \
              self.assertLogs("angel_session", level="INFO") as logs:
             session.probe_login()
-        token.assert_called_once_with(force=True)
+        token.assert_called_once_with()
         self.assertTrue(session.login_status()["ok"])
         self.assertIsNone(session.login_status()["error"])
         self.assertEqual(sum("Angel login ok" in line for line in logs.output), 1)
@@ -212,7 +212,7 @@ class AngelSessionTests(unittest.TestCase):
         def fail(force=False):
             raise ValueError("bad pin 998877 totp JBSWY3DPEHPK3PXP")
 
-        with patch.dict(os.environ, API, clear=True), patch.object(session, "jwt_token", side_effect=fail), \
+        with patch.dict(os.environ, API, clear=True), patch.object(session, "_login", side_effect=fail), \
              self.assertLogs("angel_session", level="WARNING") as logs:
             session.probe_login()
         text = "\n".join(logs.output)
@@ -241,7 +241,7 @@ class AngelSessionTests(unittest.TestCase):
             return "minted"
 
         session._probe_thread = None
-        with patch.dict(os.environ, API, clear=True), patch.object(session, "jwt_token", side_effect=hang):
+        with patch.dict(os.environ, API, clear=True), patch.object(session, "_login", side_effect=hang):
             session.ensure_login_probe()
             self.assertTrue(started.wait(1))
         self.assertTrue(session._probe_thread.daemon)
@@ -277,6 +277,64 @@ class AngelSessionTests(unittest.TestCase):
             with self.assertRaises(HTTPError) as caught:
                 options._request(options.QUOTE_URL, {"mode": "FULL"})
         self.assertEqual(caught.exception.code, 401)
+
+
+
+class RecoveryTests(unittest.TestCase):
+    def setUp(self):
+        session.reset_for_tests()
+        self.addCleanup(session.reset_for_tests)
+        env = patch.dict(os.environ, {**API, "CELESYS_ANGEL_PROXY_URL": PROXY}, clear=True)
+        env.start()
+        self.addCleanup(env.stop)
+
+    def test_startup_timeout_recovers_once_without_direct_connection(self):
+        issued = Response(200, {"status": True, "data": {"jwtToken": "new-session"}})
+        with patch.object(session, "_http") as http, patch.object(session._stop, "wait", return_value=False) as wait:
+            transport = http.return_value.request
+            transport.side_effect = [requests.ReadTimeout("hidden"), issued]
+            session.probe_login(retry_timeout=True)
+            wait.assert_called_once_with(60)
+            self.assertTrue(session.login_status()["ok"])
+            self.assertEqual(options._headers()["Authorization"], "Bearer new-session")
+            self.assertEqual(transport.call_count, 2)
+            for request in transport.call_args_list:
+                self.assertEqual(request.kwargs["proxies"]["https"], PROXY)
+                self.assertEqual(request.args[1], session.LOGIN_URL)
+
+    def test_rejection_has_no_automatic_retry(self):
+        with patch.object(session, "_http") as http, patch.object(session._stop, "wait") as wait:
+            http.return_value.request.return_value = Response(200, {"status": False})
+            session.probe_login(retry_timeout=True)
+            self.assertFalse(session.login_status()["ok"])
+            http.return_value.request.assert_called_once()
+            wait.assert_not_called()
+
+    def test_duplicate_startup_does_not_replace_a_working_session(self):
+        with patch.object(session, "_login", return_value="cached") as login:
+            session.probe_login()
+            session.probe_login()
+            login.assert_called_once()
+
+    def test_inflight_probe_does_not_report_login_failure(self):
+        with session._login_lock:
+            session.probe_login()
+            self.assertIsNone(session.login_status()["ok"])
+
+    def test_directory_timeout_is_shared_and_recovery_is_bounded(self):
+        def directory():
+            return session.request_bytes(session.MASTER_URL, headers={"Accept":"application/json"})
+        with patch.object(session, "_http") as http, patch("time.monotonic", return_value=100) as clock:
+            transport = http.return_value.request
+            transport.side_effect = [requests.ReadTimeout("hidden"), Response(200, [])]
+            with self.assertRaisesRegex(ValueError, "directory, read timeout"):
+                directory()
+            with self.assertRaisesRegex(ValueError, "directory cooldown"):
+                directory()
+            self.assertEqual(transport.call_count, 1)
+            clock.return_value += 60
+            self.assertEqual(directory(), b"[]")
+            self.assertEqual(transport.call_count, 2)
 
 
 if __name__ == "__main__":

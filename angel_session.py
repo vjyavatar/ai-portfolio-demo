@@ -13,6 +13,7 @@ import json
 import logging
 import os
 import threading
+import time
 from datetime import datetime, timedelta
 from urllib.error import HTTPError
 from urllib.parse import urlsplit
@@ -39,6 +40,7 @@ _stop = threading.Event()
 _thread = None
 _probe_thread = None
 _session = None
+_directory_retry_at = 0.0
 _SECRET_ENV = (
     "CELESYS_ANGEL_API_KEY",
     "CELESYS_ANGEL_JWT_TOKEN",
@@ -50,6 +52,14 @@ _SECRET_ENV = (
     "CELESYS_ANGEL_CLIENT_PUBLIC_IP",
     "CELESYS_ANGEL_MAC_ADDRESS",
 )
+
+
+class ProviderTimeout(ValueError):
+    """Read or connect timeout, with no provider response."""
+
+
+class LoginInProgress(ValueError):
+    """A different caller owns the login attempt."""
 
 
 class Unauthorized(Exception):
@@ -158,6 +168,11 @@ def request_bytes(url: str, *, payload=None, headers=None, timeout: int = 15) ->
         raise ValueError("Unsupported provider resource")
     if url == MASTER_URL and (payload is not None or set(k.lower() for k in (headers or {})) - {"accept"}):
         raise ValueError("Instrument directory is public GET only")
+    global _directory_retry_at
+    if url == MASTER_URL:
+        with _lock:
+            if time.monotonic() < _directory_retry_at:
+                raise ProviderTimeout("Angel directory cooldown")
     proxies = proxy_mapping()
     data = None if payload is None else json.dumps(payload).encode()
     try:
@@ -180,6 +195,11 @@ def request_bytes(url: str, *, payload=None, headers=None, timeout: int = 15) ->
         kind = next((label for cls, label in kinds if isinstance(exc, cls)), None)
         resource = "directory" if url == MASTER_URL else "login" if url == LOGIN_URL else "API"
         detail = f" ({resource}, {kind})" if kind else ""
+        if isinstance(exc, (requests.ConnectTimeout, requests.ReadTimeout)):
+            if url == MASTER_URL:
+                with _lock:
+                    _directory_retry_at = time.monotonic() + 60
+            raise ProviderTimeout("Angel request failed" + detail) from None
         raise ValueError("Angel request failed" + detail) from None
     if 300 <= response.status_code < 400:
         raise ValueError("Provider redirect rejected")
@@ -271,7 +291,7 @@ def jwt_token(force: bool = False, now: datetime | None = None) -> str:
             return token
     # Do not queue additional broker logins behind a slow in-flight refresh.
     if not _login_lock.acquire(blocking=False):
-        raise ValueError("Angel login in progress")
+        raise LoginInProgress("Angel login in progress")
     try:
         with _lock:
             if _state["token"] and _state["token"] != token and not token_expired(_state["token"], moment):
@@ -290,8 +310,9 @@ def jwt_token(force: bool = False, now: datetime | None = None) -> str:
 
 
 def reset_for_tests() -> None:
-    global _probe_thread
+    global _probe_thread, _directory_retry_at
     with _lock:
+        _directory_retry_at = 0.0
         _state["token"] = ""
         _state["refresh_at"] = None
         _status["ok"] = None
@@ -312,6 +333,8 @@ def run_refresh_loop(stop: threading.Event, sleep) -> None:
         if login_configured():
             try:
                 jwt_token(force=True)
+            except LoginInProgress:
+                continue
             except Exception as exc:
                 detail = _failure_text(exc)
                 _record_login(False, detail)
@@ -321,19 +344,25 @@ def run_refresh_loop(stop: threading.Event, sleep) -> None:
                 _logger().info("Angel session refresh ok")
 
 
-def probe_login() -> None:
-    """One loginByPassword attempt. No-op when the login trio is not fully set."""
+def probe_login(*, retry_timeout: bool = False) -> None:
+    """Only the dedicated startup thread can wait for one transport retry."""
     if not login_configured():
         return
-    try:
-        jwt_token(force=True)
-    except Exception as exc:
-        detail = _failure_text(exc)
-        _record_login(False, detail)
-        _logger().warning("Angel login failed: %s", detail)
+    for attempt in range(2):
+        try:
+            # The warm-up and startup hooks may overlap. Reuse a healthy session.
+            jwt_token(force=False)
+        except LoginInProgress:
+            return  # The owner records the real result.
+        except Exception as exc:
+            detail = _failure_text(exc)
+            _logger().warning("Angel login failed: %s", detail)
+            if attempt == 0 and retry_timeout and isinstance(exc, ProviderTimeout):
+                if not _stop.wait(60):
+                    continue
+            return
+        _logger().info("Angel login ok")
         return
-    _record_login(True, None)
-    _logger().info("Angel login ok")
 
 
 def ensure_login_probe() -> None:
@@ -342,7 +371,7 @@ def ensure_login_probe() -> None:
     with _lock:
         if _probe_thread is not None and _probe_thread.is_alive():
             return
-        _probe_thread = threading.Thread(target=probe_login, name="angel-login-probe", daemon=True)
+        _probe_thread = threading.Thread(target=probe_login, kwargs={"retry_timeout": True}, name="angel-login-probe", daemon=True)
         _probe_thread.start()
 
 

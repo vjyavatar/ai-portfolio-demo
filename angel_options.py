@@ -282,8 +282,11 @@ def chain(symbol,expiry=''):
         if len(_cache)>=32:_cache.pop(next(iter(_cache)))
         _cache[key]=data
         return _snapshot(data,fetched)
+    except angel_session.LoginInProgress:
+        # Another caller is refreshing the same session. No provider rejection occurred.
+        return dict(base,message='Broker sign-in in progress. Wait for the next refresh.',retry_after=time.time()+5)
     except Exception as error:
-        delay=300
+        delay=60 if isinstance(error,angel_session.ProviderTimeout) else 300
         if isinstance(error,HTTPError):
             raw=(error.headers or {}).get('Retry-After','')
             try:
