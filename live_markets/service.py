@@ -543,17 +543,26 @@ def _map_angel_chain(snap: dict) -> Optional[dict]:
     }
 
 
+def _option_root(resolved: dict) -> str:
+    token = resolved["token"]
+    if resolved.get("region_hint") == "IN":
+        index = {"NSE:NIFTY": "NIFTY", "NSE:BANKNIFTY": "BANKNIFTY", "BSE:SENSEX": "SENSEX"}
+        return index.get(resolved["tv"][0], token.removesuffix(".NS"))
+    return token
+
+
 def _angel_public_chain(resolved: dict) -> Optional[dict]:
     """Read-only SmartAPI chain. No sign-in and no licensed-display flag."""
-    token = resolved.get("token") or ""
-    symbol = token[:-3] if token.endswith(".NS") else token
+    symbol = _option_root(resolved)
     try:
         import angel_options
         snap = angel_options.chain(symbol)
     except Exception as exc:
-        _log.warning("Angel option chain skipped: %s: %s", type(exc).__name__, str(exc)[:180])
+        _log.warning("Angel option chain skipped: %s", type(exc).__name__)
         return None
-    return _map_angel_chain(snap if isinstance(snap, dict) else {})
+    if isinstance(snap, dict) and snap.get("symbol", symbol) == symbol:
+        return _map_angel_chain(snap)
+    return None
 
 
 def options(symbol: str, region: str | None = None) -> dict:
@@ -564,27 +573,24 @@ def options(symbol: str, region: str | None = None) -> dict:
         return cached
     region_hint = resolved.get("region_hint")
     chain = None
-    # Angel One is the India chain. The private-desk display switch is not consulted.
-    if region_hint in (None, "IN") and _angel_configured():
-        chain = _angel_public_chain(resolved)
-    if chain is None or not chain.get("available"):
+    root = _option_root(resolved)
+    # The generic provider repeats the same SmartAPI request for these indices.
+    if region_hint == "IN" and root in {"NIFTY", "BANKNIFTY", "SENSEX"}:
+        if _angel_configured():
+            chain = _angel_public_chain(resolved)
+        if root == "SENSEX" and not chain:
+            chain = {"available": False, "provider": "angel_one", "rows": [],
+                     "reason": "SENSEX needs a verified BSE derivatives feed. Angel One is unavailable."}
+    else:
         try:
             from market_data.layer import option_chain as provider_chain
-            provided = provider_chain(resolved["token"], region_hint)
+            chain = provider_chain(resolved["token"], region_hint)
         except Exception:
-            provided = None
-        if provided and provided.get("available"):
-            chain = provided
-        elif chain is None:
-            chain = provided
-    if chain is None or not chain.get("available"):
-        if region_hint in (None, "IN"):
-            nse_symbol = resolved["token"][:-3] if resolved["token"].endswith(".NS") else resolved["token"]
-            nse = options_chain.fetch_nse_chain(nse_symbol)
-            if nse and nse.get("available"):
-                chain = nse
-            elif chain is None:
-                chain = nse
+            chain = None
+    if (not chain or not chain.get("available")) and region_hint in (None, "IN") and root != "SENSEX":
+        nse = options_chain.fetch_nse_chain(root)
+        if nse and nse.get("available"):
+            chain = nse
     if not chain or not chain.get("available"):
         stale = _stale_options(key)
         if stale:
@@ -666,10 +672,10 @@ def _source_notes() -> list[dict]:
     return [
         {
             "id": "angel_one",
-            "role": "Primary NSE quotes and the public NIFTY/BANKNIFTY option chain when the SmartAPI session is configured",
+            "role": "Primary NSE quotes and the public NIFTY/BANKNIFTY/SENSEX option chain when the SmartAPI session is configured",
             "auth": "Angel API key, local IP, MAC, and either a JWT or the client-code/PIN/TOTP login",
             "freshness": "Market quote OHLC/LTP and a near-spot option snapshot, cached about 60 seconds. Shown as LIVE while the NSE cash session is open, LAST_CLOSE when that session is shut.",
-            "limit": "Read-only. No private sign-in. CELESYS_LICENSED_OPTIONS_IN is not consulted here; it only enables the signed-in private desk. The chain covers NIFTY and BANKNIFTY, not every India F&O name. Quotes cover NSE symbols resolved from the instrument master.",
+            "limit": "Read-only. No private sign-in. CELESYS_LICENSED_OPTIONS_IN is not consulted here; it only enables the signed-in private desk. The chain covers NIFTY, BANKNIFTY and SENSEX. Quotes cover NSE symbols resolved from the instrument master.",
             "cost": "Angel One account market data",
         },
         {

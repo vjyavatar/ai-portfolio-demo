@@ -2061,16 +2061,21 @@ def peers(symbol: str, region: Optional[str] = None) -> dict:
 
 def option_chain(symbol: str, region: Optional[str] = None) -> dict:
     meta = classify(symbol, region)
-    if meta["region"] == "IN" and meta["root"] in {"NIFTY", "BANKNIFTY"}:
+    root = {"^NSEI": "NIFTY", "^NSEBANK": "BANKNIFTY", "^BSESN": "SENSEX"}.get(meta["root"], meta["root"])
+    if meta["region"] == "IN" and root in {"NIFTY", "BANKNIFTY", "SENSEX"}:
         try:
             import angel_options
             if angel_options.configured():
-                chain = angel_options.chain(meta["root"])
-                rows = chain.get("rows") if isinstance(chain, dict) else None
+                chain = angel_options.chain(root)
+                valid = isinstance(chain, dict) and chain.get("status") == "SNAPSHOT" and chain.get("symbol", root) == root
+                if not valid:
+                    return {"available": False, "provider": "angel", "rows": [], "reason": "No verified Angel One snapshot."}
+                rows = chain.get("rows")
+                recent = chain.get("freshness") == "RECENT_FEED_SNAPSHOT"
                 return {
                     "available": bool(rows),
                     "provider": "angel",
-                    "quality": "LIVE" if rows else "UNAVAILABLE",
+                    "quality": ("LIVE" if recent else "DELAYED") if rows else "UNAVAILABLE",
                     "rows": rows or [],
                     "spot": chain.get("spot") if isinstance(chain, dict) else None,
                     "expiry": chain.get("expiry") if isinstance(chain, dict) else None,

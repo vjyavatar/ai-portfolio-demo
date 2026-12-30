@@ -85,9 +85,9 @@ def normalize(payload, region, symbol, expiry):
 
 
 def _angel_india_chain(base, symbol, expiry):
-    """NIFTY and BANKNIFTY from Angel One. No Upstox token and no exchange scrape."""
-    if symbol not in ('NIFTY', 'BANKNIFTY'):
-        return dict(base, source='angel_one', message='Angel One covers NIFTY and BANKNIFTY on this route. FINNIFTY and SENSEX are not on that chain.')
+    """NSE and BSE indices from Angel One. No Upstox token and no exchange scrape."""
+    if symbol not in ('NIFTY', 'BANKNIFTY', 'SENSEX'):
+        return dict(base, source='angel_one', message='Angel One covers NIFTY, BANKNIFTY and SENSEX on this route.')
     try:
         import angel_options
         if not angel_options.configured():
@@ -95,7 +95,7 @@ def _angel_india_chain(base, symbol, expiry):
         snap = angel_options.chain(symbol, expiry)
     except Exception:
         return dict(base, source='angel_one', message='Angel One chain could not be read. No substitute prices are shown.')
-    if not isinstance(snap, dict):
+    if not isinstance(snap, dict) or snap.get("symbol", symbol) != symbol or (expiry and snap.get("status") == "SNAPSHOT" and snap.get("expiry") != expiry):
         return dict(base, source='angel_one', message='Angel One chain could not be read. No substitute prices are shown.')
     status = snap.get('status') if snap.get('status') in ('SNAPSHOT', 'UNAVAILABLE') else 'UNAVAILABLE'
     return dict(
