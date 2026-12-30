@@ -339,7 +339,7 @@ class AngelPublicFeedTests(unittest.TestCase):
             "CELESYS_ANGEL_CLIENT_CODE": "A123",
             "CELESYS_ANGEL_PIN": "998877",
             "CELESYS_ANGEL_TOTP_SECRET": "JBSWY3DPEHPK3PXP",
-        }, clear=False), patch.object(angel_session, "jwt_token", side_effect=ValueError("bad pin 998877")):
+        }, clear=False), patch.object(angel_session, "_login", side_effect=ValueError("bad pin 998877")):
             angel_session.probe_login()
         health = service.health()
         self.assertFalse(health["angel_login_ok"])
