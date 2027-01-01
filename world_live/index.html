@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>New Year 2027 live</title>
-<meta name="description" content="Watch New Year 2027 reach every country, with a live countdown and streams, then explore a calendar of 2027 events around the world.">
+<html lang="en"><head><meta charset="utf-8"><title>The world, live: planes, ships, earthquakes and events</title>
+<meta name="description" content="A live globe with planes, ships, earthquakes, storms and the space station, the New Year 2027 countdown, and a calendar of 2027 events around the world.">
 <link rel="canonical" href="https://celesys.ai/live/">
-<meta property="og:title" content="New Year 2027 live, and what's on around the world"><meta property="og:description" content="A live midnight map, countdown and 2027 world events calendar."><meta property="og:type" content="website"><meta property="og:url" content="https://celesys.ai/live/"><meta property="og:image" content="https://celesys.ai/live/live.png"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:title" content="New Year 2027 live, and what's on around the world"><meta property="og:description" content="A live globe with planes, ships, earthquakes and storms, plus a 2027 world events calendar."><meta property="og:type" content="website"><meta property="og:url" content="https://celesys.ai/live/"><meta property="og:image" content="https://celesys.ai/live/live.png"><meta name="twitter:card" content="summary_large_image">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@75..125,700;75..125,800&family=Figtree:wght@400;600;700&display=swap">
 <style>
@@ -27,7 +27,23 @@ button.alt{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px var(--wai
 #nname{font-size:clamp(24px,3.4vw,40px)}.next p{font-weight:600;font-size:17px}
 @media(max-width:720px){.next .w{grid-template-columns:1fr}}
 </style>
-<header class="band top"><div class="w"><div class="head"><h1>2027 is crossing the world</h1><p id="count">Working out who is celebrating…</p></div>
+<style>
+.gl{display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,430px);background:var(--bg)}
+.stage{position:relative;height:min(88vh,800px);min-height:560px;overflow:hidden}.stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab}.stage canvas.drag{cursor:grabbing}#gb{pointer-events:none}
+.side{padding:clamp(20px,2.6vw,38px) max(4vw,16px) 24px clamp(4px,1.4vw,22px);display:flex;flex-direction:column;gap:16px}
+.side h1{font-size:clamp(24px,2.2vw,30px)}#cap{min-height:196px}#cap .k{display:flex;gap:8px;align-items:center;font-weight:700;color:var(--dim)}#cap h2{font-size:clamp(28px,2.9vw,42px);margin:6px 0 8px;overflow-wrap:anywhere}#cap p{font-size:17px}#cap a{display:inline-block;padding:10px 0;font-weight:700}
+.side i{width:12px;height:12px;border-radius:50%;flex:none;display:inline-block}#bar{height:4px;background:var(--line);margin-top:8px}#bar s{display:block;height:100%;width:0;background:var(--now)}
+#feed{list-style:none;margin:0;padding:0}#feed button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;min-height:42px;padding:6px 8px;border-top:1px solid var(--line);font:600 15.5px/1.25 Figtree,sans-serif}#feed button:hover{background:var(--up)}#feed button:focus-visible{outline:3px solid #fff}#feed button[aria-current=true]{background:var(--line)}#feed small{color:var(--dim);font-size:14px;font-weight:400;white-space:nowrap}
+.ctl{position:absolute;left:max(5vw,16px);right:12px;bottom:14px;display:flex;flex-wrap:wrap;gap:8px;pointer-events:none}.ctl>*{pointer-events:auto}.ctl button{min-height:44px;padding:8px 16px;font-size:15px}.ctl .sq{width:44px;padding:0;justify-content:center;font-size:22px}.ctl button.alt{background:var(--bg)}
+.lay{padding-top:16px;padding-bottom:20px;border-top:1px solid var(--line)}.lay .r{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.lay button{background:none;color:var(--dim);box-shadow:inset 0 0 0 2px var(--line);min-height:44px;padding:8px 14px;font-size:15px;gap:8px}.lay button[aria-pressed=true]{color:var(--ink);box-shadow:inset 0 0 0 2px var(--dim)}.lay button:disabled{opacity:.55;cursor:default}.lay i{width:12px;height:12px;border-radius:50%}.lay label{display:inline-flex;gap:8px;align-items:center;font-weight:600;font-size:15px}.lay select{font:600 15px Figtree,sans-serif;min-height:44px;border-radius:99px;padding:6px 14px;background:var(--up);color:var(--ink);border:2px solid var(--line)}.lay .note{font-size:14.5px;margin-top:12px;max-width:110ch}
+#toast.calm{background:#fff4ea}
+@media(max-width:900px){.gl{grid-template-columns:minmax(0,1fr)}.stage{height:min(62vh,112vw);min-height:360px}.side{padding:6px max(5vw,16px) 20px}#cap{min-height:190px}#feed li:nth-child(n+7){display:none}}
+</style>
+<section id="globe" aria-label="Live globe"><div class="gl"><div class="stage" id="stage"><canvas id="ga" role="img" aria-label="Globe that turns to each live story. The same stories are in the list beside it."></canvas><canvas id="gb" aria-hidden="true"></canvas>
+<div class="ctl"><button id="gplay" class="alt" aria-pressed="false">Pause tour</button><button id="gin" class="alt sq" aria-label="Zoom in">+</button><button id="gout" class="alt sq" aria-label="Zoom out">−</button><button id="gall" class="alt">Whole world</button></div></div>
+<div class="side"><h1>The world, live</h1><div id="cap"><div class="k"></div><h2></h2><p></p></div><div id="bar"><s></s></div><ul id="feed"></ul></div></div>
+<div class="band lay"><div class="w"><div class="r" id="lays"></div><p class="note" id="gnote"></p></div></div></section>
+<header class="band top"><div class="w"><div class="head"><h2 style="margin:0">2027 is crossing the world</h2><p id="count">Working out who is celebrating…</p></div>
 <svg id="map" viewBox="0 0 1000 392" role="img" aria-label="World map. Bright orange land is already in 2027, purple land is still in 2026."></svg></div></header>
 <section class="band next" aria-live="off"><div class="w"><div class="big" id="clock">--:--:--</div><div><div class="big" id="nname">Next midnight</div><p id="nsub"></p></div></div></section>
 <style>
@@ -69,6 +85,6 @@ button.alt{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px var(--wai
 #all{font-size:20px;font-weight:600}
 </style>
 <section class="band"><div class="w"><h2 id="wh">Still to come</h2><div id="wait"></div><p id="all" hidden>Everyone is in 2027. Happy New Year, world!</p><p class="note">Times are in your own time zone. Uninhabited Baker and Howland islands are last of all, an hour after American Samoa, and aren't counted.</p></div></section>
-<section class="band done"><div class="w"><h2>Already in 2027</h2><div id="past"></div><p class="note" style="margin-top:28px">Made by <a href="/">Celesys</a></p></div></section>
+<section class="band done"><div class="w"><h2>Already in 2027</h2><div id="past"></div><p class="note" style="margin-top:28px">by celesys.ai</p></div></section>
 <div id="toast" role="status"></div><canvas id="fx"></canvas>
-<script src="live.js"></script></body></html>
+<script src="live.js" defer></script></body></html>
