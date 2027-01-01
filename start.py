@@ -58,6 +58,14 @@ except Exception:
     import logging
     logging.getLogger(__name__).exception("Live market board unavailable; existing routes remain active")
 
+# New Year live page and world events calendar. Static files only, isolated from trading code.
+try:
+    from world_live_site import attach_world_live
+    attach_world_live(app)
+except Exception:
+    import logging
+    logging.getLogger(__name__).exception("World live page unavailable; existing routes remain active")
+
 # Search-friendly discovery and read-only India/US option snapshots.
 from discovery_site import attach_discovery
 try:
