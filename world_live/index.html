@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>New Year 2027 live</title>
+<meta name="description" content="Watch New Year 2027 reach every country, with a live countdown and streams, then explore a calendar of 2027 events around the world.">
+<link rel="canonical" href="https://celesys.ai/live/">
+<meta property="og:title" content="New Year 2027 live, and what's on around the world"><meta property="og:description" content="A live midnight map, countdown and 2027 world events calendar."><meta property="og:type" content="website"><meta property="og:url" content="https://celesys.ai/live/"><meta property="og:image" content="https://celesys.ai/live/live.png"><meta name="twitter:card" content="summary_large_image">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@75..125,700;75..125,800&family=Figtree:wght@400;600;700&display=swap">
+<style>
+:root{--bg:#1c0a20;--up:#2b1230;--line:#4b2852;--wait:#573661;--in:#ff5b3a;--now:#ffe35c;--ink:#fff4ea;--dim:#cfb3d2}
+*{box-sizing:border-box;min-width:0}html{background:var(--bg)}
+body{margin:0;color-scheme:dark;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,3.5vw,48px) max(5vw,16px)}.w{max-width:1240px;margin:auto}
+h1,h2,.big{font-family:Anybody,Figtree,sans-serif;font-weight:800;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(26px,3.6vw,40px)}h2{font-size:clamp(24px,3vw,34px);margin-bottom:16px}p{margin:0;max-width:68ch}a{color:var(--now)}
+button,.go{font:700 16px Figtree,sans-serif;min-height:46px;padding:10px 20px;border-radius:99px;border:0;background:var(--now);color:#2b1230;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+button.alt{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px var(--wait)}:focus-visible{outline:3px solid #fff;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.top{padding-bottom:0}.head{display:flex;flex-wrap:wrap;gap:8px 32px;justify-content:space-between;align-items:end}
+.head p{color:var(--dim)}.head b{color:var(--ink)}
+#map{display:block;width:100%;height:auto;margin-top:12px}#map path{stroke:var(--bg);stroke-width:.6;fill:var(--wait);transition:fill 1s}
+#map .in{fill:var(--in)}#map .part{fill:#a8484c}#map .now{fill:var(--now)}#map circle{fill:#8b6594}#map circle.in{fill:#ffb199}#map circle.now{fill:#fff;animation:p 1.6s infinite}
+@keyframes p{50%{opacity:.35}}
+.next{background:var(--in);color:#2a0712}.next .w{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 40px;align-items:center}
+#clock{font-size:clamp(52px,11vw,124px);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+#nname{font-size:clamp(24px,3.4vw,40px)}.next p{font-weight:600;font-size:17px}
+@media(max-width:720px){.next .w{grid-template-columns:1fr}}
+</style>
+<header class="band top"><div class="w"><div class="head"><h1>2027 is crossing the world</h1><p id="count">Working out who is celebrating…</p></div>
+<svg id="map" viewBox="0 0 1000 392" role="img" aria-label="World map. Bright orange land is already in 2027, purple land is still in 2026."></svg></div></header>
+<section class="band next" aria-live="off"><div class="w"><div class="big" id="clock">--:--:--</div><div><div class="big" id="nname">Next midnight</div><p id="nsub"></p></div></div></section>
+<style>
+.al{background:var(--up)}.al .w{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:center;justify-content:space-between}.al h2{margin:0 0 6px;font-size:24px}.al p{color:var(--dim)}.bt{display:flex;flex-wrap:wrap;gap:10px}
+#toast{position:fixed;z-index:9;left:16px;right:16px;bottom:16px;max-width:560px;margin:auto;background:var(--now);color:#2b1230;border-radius:18px;padding:16px 20px;font-weight:600;transform:translateY(160%);visibility:hidden;transition:transform .4s,visibility .4s}#toast.on{transform:none;visibility:visible}#toast b{display:block;font:800 22px/1.1 Anybody,sans-serif}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:8}
+</style>
+<section class="band al"><div class="w"><div><h2>Get told at every midnight</h2><p id="st">Turn alerts on and keep this page open. You'll hear a chime and see who just reached 2027.</p></div><div class="bt"><button id="on" aria-pressed="false">Turn alerts on</button><button id="try" class="alt">Preview an alert</button></div></div></section>
+<style>
+.live ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:2px;background:var(--line);border-block:2px solid var(--line)}
+.live li{background:var(--bg)}.live a{display:block;padding:16px 18px;color:var(--ink);text-decoration:none;min-height:100%}.live a:hover b{text-decoration:underline}.live b{display:block;font-size:19px;line-height:1.25}.live span{color:var(--dim)}.note{color:var(--dim);margin-top:14px;font-size:15px}
+</style>
+<section class="band live"><div class="w"><h2>Watch it live</h2><ul id="tv"></ul><p class="note">These were listed as live on YouTube at 5:39 am India time on 1 January. Streams end or change without notice. They open on YouTube.</p></div></section>
+<section class="band al"><div class="w"><div><h2>Made by Nebula Slate</h2><p>Short, surprising videos. Next up: how many dominoes would it take to hit the Moon?</p></div><div class="bt"><a class="go" href="https://www.youtube.com/@nebula_slate?sub_confirmation=1" target="_blank" rel="noopener">Subscribe on YouTube</a><a class="go" href="https://www.instagram.com/vijay_avatars/" target="_blank" rel="noopener">Follow on Instagram</a></div></div></section>
+<style>
+.cal{background:#fff4ea;color:#2a0f2e}.cal h2{margin:0}.cal .top2{display:flex;flex-wrap:wrap;gap:14px 28px;justify-content:space-between;align-items:center}
+.tabs,.cats{display:flex;flex-wrap:wrap;gap:8px}.cal button{background:none;color:#2a0f2e;box-shadow:inset 0 0 0 2px #d9bfc9;min-height:44px;padding:8px 18px}.cal button[aria-pressed=true]{background:#2a0f2e;color:#fff4ea;box-shadow:none}.cal :focus-visible{outline-color:#c93416}
+.cats{margin:18px 0 22px;align-items:center}.cats button{display:inline-flex;gap:8px;align-items:center;font-size:15px;padding:8px 14px}.cats i,.ev i,.mg i{width:12px;height:12px;border-radius:50%;flex:none;display:inline-block}
+.cal input{font:16px Figtree,sans-serif;min-height:44px;padding:8px 16px;border-radius:99px;border:2px solid #d9bfc9;background:#fff;color:#2a0f2e;flex:1 1 180px;max-width:320px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 48px}.cal h3{font:800 24px/1.1 Anybody,Figtree,sans-serif;margin:8px 0 6px}@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+.ev{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;padding:13px 0;border-top:2px solid #ecd6d3}.ev i{margin-top:7px}.ev b{font-size:18px;line-height:1.3;display:block}.ev span{color:#6d4a68;font-size:15px;display:block}.ev a{color:#a82a10;font-weight:700;display:inline-block;padding:8px 0}.ev.hi b{font-size:21px}
+.mh{display:flex;align-items:center;gap:12px;margin-bottom:14px}.mh h3{margin:0;flex:1;font-size:clamp(24px,3.2vw,36px)}.mg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}.mg>small{font-weight:700;color:#6d4a68;padding:2px 6px;font-size:14px}
+.cal .mg button{display:block;align-content:start;text-align:start;border-radius:6px;min-height:96px;padding:6px 7px;background:#f9e5da;box-shadow:none;font-weight:600;font-size:13px;line-height:1.25;overflow:hidden;color:#2a0f2e}.cal .mg button.t{background:#ffe35c}.cal .mg button[aria-pressed=true]{background:#2a0f2e;color:#fff4ea}.mg button>b{display:block;font-size:16px;margin-bottom:3px}.mg em{font-style:normal;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mg u{text-decoration:none;display:none;gap:3px;flex-wrap:wrap}.mg i{width:8px;height:8px}
+@media(max-width:760px){.cal .mg button{min-height:56px;padding:5px}.mg em{display:none}.mg u{display:flex}}
+#day{margin-top:18px}
+.yr{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:26px 32px}.cal .yr button{all:unset;box-sizing:border-box;cursor:pointer;display:block;border-top:4px solid #2a0f2e;padding-top:10px}.cal .yr button:hover h3{text-decoration:underline}.cal .yr button:focus-visible{outline:3px solid #c93416;outline-offset:4px}.yr h3{display:flex;justify-content:space-between;margin:0 0 8px}.yr h3 small{font:600 15px Figtree,sans-serif;color:#6d4a68;align-self:end}.yr ul{list-style:none;margin:10px 0 0;padding:0;font-size:15.5px}.yr li{padding:3px 0}.yr li b{display:inline-block;min-width:2.1em}
+.dots{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:3px}.dots s{text-decoration:none;aspect-ratio:1;border-radius:2px;background:#f0d9d0}.dots .a{background:#ffb199}.dots .b{background:#ff5b3a}.dots .c{background:#a82a10}.dots .t{outline:2px solid #2a0f2e;outline-offset:1px}
+.long{margin-top:34px}.lb{display:grid;grid-template-columns:minmax(0,210px) minmax(0,1fr);gap:14px;align-items:center;padding:5px 0;font-weight:600;font-size:15px}.lb div{height:18px;background:#f4ded4;border-radius:4px;position:relative}.lb div s{position:absolute;top:0;bottom:0;border-radius:4px;min-width:4px}.ax{font-weight:400;color:#6d4a68}.ax div{background:none}.ax em{position:absolute;font-style:normal;font-size:13px}@media(max-width:600px){.lb{grid-template-columns:118px minmax(0,1fr);font-size:13.5px}}
+.cal .note{color:#6d4a68}
+</style>
+<section class="band cal" id="events"><div class="w"><div class="top2"><h2>What's on around the world</h2><div class="tabs" role="group" aria-label="Calendar view"><button data-v="today">Today</button><button data-v="month">Month</button><button data-v="year">Year</button></div></div>
+<div class="cats" role="group" aria-label="Type of event"><span id="cats" class="cats" style="margin:0"></span><input id="evq" type="search" placeholder="Search events or places" aria-label="Search events or places"></div>
+<div id="view"></div><p class="note" id="evn">Dates come from published 2027 event calendars, checked against a second list where possible. "Date may shift" marks events that depend on the moon or aren't final. Confirm with the organiser before you book.</p></div></section>
+<style>
+.z{display:grid;grid-template-columns:minmax(92px,150px) minmax(0,1fr) auto;gap:4px 22px;padding:18px 0;border-top:2px solid var(--line);align-items:start}
+.z .t{font:800 clamp(20px,2.6vw,28px)/1.1 Anybody,sans-serif;font-variant-numeric:tabular-nums}.z small{display:block;font:400 14px/1.4 Figtree,sans-serif;color:var(--dim)}.z b{font-size:19px;display:block;line-height:1.3}.z p{color:var(--dim);max-width:80ch}.z.first .t{color:var(--now)}
+.z a{white-space:nowrap;padding:10px 0;font-weight:700}@media(max-width:600px){.z{grid-template-columns:88px minmax(0,1fr)}.z a{grid-column:2}}
+.done{background:var(--up)}.done .z a{display:none}
+#all{font-size:20px;font-weight:600}
+</style>
+<section class="band"><div class="w"><h2 id="wh">Still to come</h2><div id="wait"></div><p id="all" hidden>Everyone is in 2027. Happy New Year, world!</p><p class="note">Times are in your own time zone. Uninhabited Baker and Howland islands are last of all, an hour after American Samoa, and aren't counted.</p></div></section>
+<section class="band done"><div class="w"><h2>Already in 2027</h2><div id="past"></div><p class="note" style="margin-top:28px">Made by <a href="/">Celesys</a></p></div></section>
+<div id="toast" role="status"></div><canvas id="fx"></canvas>
+<script src="live.js"></script></body></html>
