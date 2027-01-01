@@ -13,7 +13,7 @@ class Upstream:
     def __init__(self): self.calls, self.down = [], set()
     async def __call__(self, url):
         self.calls.append(url)
-        name = next(n for k, n in (('usgs', 'quakes'), ('gdacs', 'alerts'), ('wheretheiss', 'iss'), ('vessels', 'vessels'), ('locations', 'ships'), ('adsb', 'planes')) if k in url)
+        name = next(n for k, n in (('usgs', 'quakes'), ('gdacs', 'alerts'), ('wheretheiss', 'iss'), ('vessels', 'vessels'), ('locations', 'ships'), ('adsb', 'planes'), ('wikipedia', 'news')) if k in url)
         if name in self.down: raise OSError('down')
         if name == 'iss':
             return [{'timestamp': int(t), 'longitude': i * 4.0, 'latitude': 1.0, 'altitude': 414.2, 'velocity': 27604.1} for i, t in enumerate(url.split('timestamps=')[1].split(','))]
@@ -33,7 +33,7 @@ class FeedTests(unittest.TestCase):
         for s in ships: self.assertIn(s[5], (6, 7, 8)); self.assertGreater(s[2], .5)
     def test_cached_and_shared(self):
         for _ in range(5): self.c.get('/live/api/world'); self.c.get('/live/api/planes/newyork')
-        self.assertEqual(len(self.up.calls), 6)
+        self.assertEqual(len(self.up.calls), 9)  # quakes, hazards, station, two for ships, three days of news, planes
     def test_planes_are_airline_flights_only(self):
         d = self.c.get('/live/api/planes/newyork').json()
         self.assertEqual(d['name'], 'New York'); self.assertTrue(d['data'])
@@ -58,6 +58,14 @@ class FeedTests(unittest.TestCase):
     def test_bad_upstream_rows_do_not_break_or_leak(self):
         async def junk(url): return {'features': [{'id': '<b>x</b>', 'properties': {'mag': 5, 'type': 'earthquake', 'time': 1, 'place': 'a' * 500}, 'geometry': {'coordinates': [999, 0, 1]}}]}
         self.assertEqual(asyncio.run(Feeds(junk).quakes()), [])
+    def test_news_has_topic_source_and_plain_text(self):
+        n = self.c.get('/live/api/world').json()['news']['data']
+        self.assertEqual([x['topic'] for x in n[:4]], ['Business and economy', 'Sports', 'Science and technology', 'Disasters and accidents'])
+        self.assertEqual((n[0]['head'], n[0]['src'], n[0]['url']), ('Economy of Bangladesh', 'The Daily Star', 'https://example.com/a'))
+        for x in n: self.assertNotRegex(x['text'], r'[<>]|\(The Daily'); self.assertTrue(x['url'].startswith('https://'))
+    def test_news_skips_a_day_with_no_page(self):
+        async def none(url): return {'error': {'code': 'missingtitle'}}
+        with self.assertRaises(ValueError): asyncio.run(Feeds(none).news())
     def test_page_still_served(self):
         self.assertEqual(self.c.get('/live/').status_code, 200)
 

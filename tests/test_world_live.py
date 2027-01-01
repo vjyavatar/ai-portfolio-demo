@@ -15,7 +15,7 @@ class WorldLiveTests(unittest.TestCase):
         self.client = TestClient(self.app)
     def test_page_and_files(self):
         r = self.client.get('/live/'); self.assertEqual(r.status_code, 200)
-        for name in re.findall(r'(?:src|href)="(live\.[a-z]+)"', r.text):
+        for name in re.findall(r'(?:src|href)="(live\.[a-z]+)(?:\?v=\w+)?"', r.text):
             self.assertEqual(self.client.get('/live/' + name).status_code, 200, name)
         self.assertNotRegex(r.text, r'<script(?![^>]*src=)')
         self.assertIn("script-src 'self'", r.headers['content-security-policy'])
