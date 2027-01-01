@@ -1,4 +1,5 @@
-"""New Year 2027 live page and world events calendar, served at /live/. Static files only."""
+"""Live world page (globe, New Year map, events calendar) at /live/, with its small cached data feeds."""
+import logging
 from pathlib import Path
 from starlette.staticfiles import StaticFiles
 
@@ -16,10 +17,15 @@ class WorldLiveFiles(StaticFiles):
             "img-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'none'")
         return response
 
-def attach_world_live(app):
+def attach_world_live(app, feeds=None):
     if any(getattr(route, 'path', None) == '/live' for route in app.routes):
         raise RuntimeError('World live path already registered')
     if not (ASSET_DIRECTORY / 'index.html').is_file():
         return False
+    try:  # the page still works if the feeds cannot load
+        from world_live_feeds import attach_world_live_feeds
+        attach_world_live_feeds(app, feeds)
+    except Exception:
+        logging.getLogger(__name__).exception('World live feeds unavailable; page stays active')
     app.mount('/live', WorldLiveFiles(directory=str(ASSET_DIRECTORY), html=True), name='world-live')
     return True
