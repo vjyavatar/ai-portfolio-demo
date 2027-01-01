@@ -6,7 +6,7 @@ visitor asks and the cached copy has expired. If it fails, the last good copy is
 """
 import asyncio, datetime, json, logging, math, os, re, statistics, time
 from html.parser import HTMLParser
-from urllib.parse import quote, urlencode
+from urllib.parse import quote, urlencode, urlsplit
 import httpx
 from starlette.responses import JSONResponse
 
@@ -27,6 +27,12 @@ def num(v):
 def point(lon, lat):
     lon, lat = num(lon), num(lat)
     return None if lon is None or lat is None or abs(lon) > 180 or abs(lat) > 90 else [round(lon, 3), round(lat, 3)]
+
+
+AI_WORDS = re.compile(r"\b(AI|A\.I\.|AGI|LLMs?|GPT\S*|ChatGPT|OpenAI|Anthropic|Claude|Gemini|Grok|DeepSeek|Qwen\S*|Llama\S*|Mistral|Hugging Face|superintelligence|robots?|humanoids?|neural networks?|machine learning)\b")
+SOCIAL = {'x.com', 'twitter.com', 'reddit.com', 'imgur.com', 'facebook.com', 'instagram.com', 'youtube.com', 'youtu.be', 'archive.ph'}
+MODEL = re.compile(r'^[\w.-]{1,60}/[\w.-]{1,90}$')
+ADULT = re.compile(r'nsfw|not-for-all|uncensor|abliterat|porn|erotic|hentai|undress|nud(e|ify)', re.I)
 
 
 def text(v, n=60):
@@ -405,6 +411,28 @@ class Feeds:
             raise ValueError('air quality unavailable')
         return {'world': sorted(a, key=lambda x: -x['pm']), 'india': b[:900]}
 
+    async def ai(self):
+        """AI headlines readers voted up on Hacker News in the last three days, and open models trending on Hugging Face."""
+        since = int(time.time()) - 3 * 86400
+        q = urlencode({'tags': 'story', 'numericFilters': 'points>80,created_at_i>%d' % since, 'hitsPerPage': 200,
+                       'attributesToRetrieve': 'title,url,points,num_comments,created_at_i,objectID', 'attributesToHighlight': 'none'})
+        got = await asyncio.gather(self.get('https://hn.algolia.com/api/v1/search?' + q),
+                                   self.get('https://huggingface.co/api/models?sort=trendingScore&direction=-1&limit=30'), return_exceptions=True)
+        news, models = [], []
+        for h in got[0]['hits'] if isinstance(got[0], dict) else []:
+            url, title = str(h.get('url') or ''), text(h.get('title'), 140)
+            host = (urlsplit(url).hostname or '').removeprefix('www.') if url.startswith('https://') else ''
+            if host and AI_WORDS.search(title) and host not in SOCIAL and num(h.get('points')):
+                news.append({'id': text(h['objectID'], 12), 'title': title, 'url': url[:500], 'host': host[:60], 'points': int(h['points']),
+                             'talk': int(num(h.get('num_comments')) or 0), 't': int(h['created_at_i']) * 1000})
+        for m in got[1] if isinstance(got[1], list) else []:
+            if MODEL.match(str(m.get('id'))) and not m.get('private') and not ADULT.search(json.dumps([m['id'], m.get('tags')])):
+                models.append({'id': m['id'], 'likes': int(num(m.get('likes')) or 0), 'task': text(m.get('pipeline_tag'), 40), 'day': text(m.get('createdAt'), 10)})
+        if not news and not models:
+            raise ValueError('no AI stories')
+        news.sort(key=lambda n: -n['points'])
+        return {'news': news[:30], 'models': models[:12]}
+
     async def water(self, city):
         """Latest depth to water at each telemetry well, in metres below ground, leaving out readings that cannot be right."""
         name, lon, lat, sources, old = WATER[city]
@@ -515,6 +543,10 @@ def attach_world_live_feeds(app, feeds=None):
         data, age = await feeds.cached('air', 1200, feeds.air, keep=7200)
         return reply({'data': data, 'age': age}, 300)
 
+    async def ai():
+        data, age = await feeds.cached('ai', 900, feeds.ai, keep=10800)
+        return reply({'data': data, 'age': age}, 300)
+
     async def water(city: str):
         if city not in WATER:
             return JSONResponse({'error': 'Unknown city'}, status_code=404)
@@ -524,6 +556,7 @@ def attach_world_live_feeds(app, feeds=None):
 
     app.add_api_route('/live/api/weather', weather, methods=['GET'], include_in_schema=False)
     app.add_api_route('/live/api/air', air, methods=['GET'], include_in_schema=False)
+    app.add_api_route('/live/api/ai', ai, methods=['GET'], include_in_schema=False)
     app.add_api_route('/live/api/water/{city}', water, methods=['GET'], include_in_schema=False)
     app.add_api_route('/live/api/world', world, methods=['GET'], include_in_schema=False)
     app.add_api_route('/live/api/planes/{hub}', planes, methods=['GET'], include_in_schema=False)
