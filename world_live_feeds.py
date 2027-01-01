@@ -1,15 +1,16 @@
-"""Small cached read-only feeds for the /live page: planes, ships, earthquakes, hazards, space station.
+"""Small cached read-only feeds for the /live page: planes, ships, earthquakes, hazards, space station, world news.
 
 Isolated from trading code. No keys, no database, no background work: an upstream is called only when a
 visitor asks and the cached copy has expired. If it fails, the last good copy is served with its real age.
 """
-import asyncio, logging, math, re, time
+import asyncio, datetime, json, logging, math, os, re, time
+from html.parser import HTMLParser
 import httpx
 from starlette.responses import JSONResponse
 
 log = logging.getLogger(__name__)
 MAX_BYTES = 8_000_000
-HEADERS = {'User-Agent': 'celesys.ai live world page', 'Digitraffic-User': 'celesys.ai/live', 'Accept': 'application/json'}
+HEADERS = {'User-Agent': 'CelesysLiveWorld/1.0 (https://celesys.ai/live/)', 'Digitraffic-User': 'celesys.ai/live', 'Accept': 'application/json'}
 HUBS = {'london': ('London', 51.47, -0.45), 'newyork': ('New York', 40.64, -73.78), 'tokyo': ('Tokyo', 35.55, 139.78),
         'dubai': ('Dubai', 25.25, 55.36), 'losangeles': ('Los Angeles', 33.94, -118.41), 'frankfurt': ('Frankfurt', 50.03, 8.56),
         'sydney': ('Sydney', -33.95, 151.18), 'chicago': ('Chicago', 41.98, -87.90)}
@@ -30,6 +31,58 @@ def text(v, n=60):
     return ' '.join(str(v or '').split())[:n]
 
 
+class CurrentEvents(HTMLParser):
+    """Reads one day of Wikipedia's Current events portal into topic, story, summary and source link."""
+    def __init__(self):
+        super().__init__()
+        self.items, self.topic, self.stack, self.bold, self.link, self.depth, self.on = [], '', [], None, None, 0, False
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == 'div':
+            if self.on:
+                self.depth += 1
+            elif 'current-events-content' in (a.get('class') or '').split():
+                self.on, self.depth = True, 1
+        if not self.on:
+            return
+        if tag == 'b' and not self.stack:
+            self.bold = ''
+        elif tag == 'li':
+            if self.stack:
+                self.stack[-1]['leaf'] = False
+            self.stack.append({'text': '', 'leaf': True, 'url': '', 'src': ''})
+        elif tag == 'a' and self.stack and 'external' in (a.get('class') or '') and re.match(r'https?://', a.get('href') or ''):
+            self.link = [a['href'], '']
+
+    def handle_endtag(self, tag):
+        if not self.on:
+            return
+        if tag == 'div':
+            self.depth -= 1
+            self.on = self.depth > 0
+        elif tag == 'b' and self.bold is not None:
+            self.topic, self.bold = text(self.bold, 50), None
+        elif tag == 'a' and self.link:
+            if not self.stack[-1]['url']:
+                self.stack[-1]['url'], self.stack[-1]['src'] = self.link[0][:600], text(self.link[1].strip('() '), 40)
+            self.link = None
+        elif tag == 'li' and self.stack:
+            x = self.stack.pop()
+            body = text(x['text'], 420)
+            if x['leaf'] and len(body) > 30 and x['url']:
+                self.items.append({'topic': self.topic, 'head': text(self.stack[-1]['text'], 90) if self.stack else '',
+                                   'text': body, 'url': x['url'], 'src': x['src']})
+
+    def handle_data(self, data):
+        if self.bold is not None:
+            self.bold += data
+        elif self.link:
+            self.link[1] += data
+        elif self.stack and self.on:
+            self.stack[-1]['text'] += data
+
+
 class Budget:
     """Token bucket that keeps plane lookups under adsb.lol's 500 a day for one address."""
     def __init__(self, burst=40, every=190.0):
@@ -48,11 +101,14 @@ class Budget:
 class Feeds:
     def __init__(self, get=None):
         self.cache, self.locks, self.failed, self.budget = {}, {}, {}, Budget()
+        self.plane_key = os.environ.get('ADSB_LOL_KEY', '').strip()  # optional free key from adsb.lol, 1,000 lookups a day
+        if self.plane_key:
+            self.budget = Budget(40, 92.0)
         self.get = get or self._get
 
     async def _get(self, url):
         async with httpx.AsyncClient(timeout=httpx.Timeout(10, connect=5), headers=HEADERS, follow_redirects=False) as c:
-            async with c.stream('GET', url) as r:
+            async with c.stream('GET', url, headers={'x-api-key': self.plane_key} if self.plane_key and url.startswith('https://api.adsb.lol/') else None) as r:
                 if r.status_code == 429 and 'adsb.lol' in url:
                     wait = r.headers.get('retry-after', '')
                     self.budget.paused = time.monotonic() + (min(int(wait), 86400) if wait.isdigit() else 900)
@@ -62,7 +118,6 @@ class Feeds:
                     body += part
                     if len(body) > MAX_BYTES:
                         raise ValueError('feed too large')
-        import json
         return json.loads(bytes(body))
 
     async def cached(self, key, ttl, make, allow=lambda: True, keep=1800):
@@ -105,6 +160,21 @@ class Feeds:
         out.sort(key=lambda h: h['to'], reverse=True)
         out.sort(key=lambda h: rank.get(h['level'], 2))
         return out[:80]
+
+    async def news(self):
+        """Today and the two days before, newest first. Text is CC BY-SA, credited on the page."""
+        out, day = [], datetime.datetime.now(datetime.timezone.utc).date()
+        for back in range(3):
+            d = day - datetime.timedelta(days=back)
+            page = '%d_%s_%d' % (d.year, d.strftime('%B'), d.day)
+            r = await self.get('https://en.wikipedia.org/w/api.php?action=parse&page=Portal:Current_events/' + page + '&prop=text&format=json&formatversion=2')
+            if 'parse' in r:  # a new day has no page until someone writes it
+                p = CurrentEvents()
+                p.feed(r['parse']['text'])
+                out += [{'day': d.isoformat(), **x} for x in p.items]
+        if not out:
+            raise ValueError('no stories')
+        return out[:90]
 
     async def station(self):
         t = int(time.time())
@@ -151,8 +221,8 @@ def attach_world_live_feeds(app, feeds=None):
         return JSONResponse(body, headers={'Cache-Control': 'public, max-age=%d' % seconds, 'X-Content-Type-Options': 'nosniff'})
 
     async def world():
-        jobs = (('quakes', 90, feeds.quakes), ('hazards', 600, feeds.hazards), ('station', 240, feeds.station), ('ships', 120, feeds.ships))
-        got = await asyncio.gather(*(feeds.cached(k, ttl, make, keep=420 if k == 'station' else 1200) for k, ttl, make in jobs))
+        jobs = (('quakes', 90, feeds.quakes), ('hazards', 600, feeds.hazards), ('station', 240, feeds.station), ('ships', 120, feeds.ships), ('news', 1200, feeds.news))
+        got = await asyncio.gather(*(feeds.cached(k, ttl, make, keep={'station': 420, 'news': 21600}.get(k, 1200)) for k, ttl, make in jobs))
         return reply({'now': round(time.time() * 1000), **{j[0]: {'data': g[0], 'age': g[1]} for j, g in zip(jobs, got)}}, 30)
 
     async def planes(hub: str):
