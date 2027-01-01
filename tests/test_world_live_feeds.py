@@ -13,7 +13,7 @@ class Upstream:
     def __init__(self): self.calls, self.down = [], set()
     async def __call__(self, url):
         self.calls.append(url)
-        name = next(n for k, n in (('usgs', 'quakes'), ('gdacs', 'alerts'), ('wheretheiss', 'iss'), ('vessels', 'vessels'), ('locations', 'ships'), ('adsb', 'planes'), ('wikipedia', 'news'), ('weather.gov', 'warnings')) if k in url)
+        name = next(n for k, n in (('usgs', 'quakes'), ('algolia', 'hn'), ('huggingface', 'hf'), ('gdacs', 'alerts'), ('wheretheiss', 'iss'), ('vessels', 'vessels'), ('locations', 'ships'), ('adsb', 'planes'), ('wikipedia', 'news'), ('weather.gov', 'warnings')) if k in url)
         if name in self.down: raise OSError('down')
         if name == 'warnings':
             return {'features': [{'properties': {'event': e, 'areaDesc': 'Here; There', 'ends': '2027-01-02T00:00:00Z', 'geocode': {'UGC': u}}} for e, u in
@@ -94,6 +94,15 @@ class FeedTests(unittest.TestCase):
         async def get(url):
             calls.append(url); return [{'location': {'latitude': '51.5', 'longitude': '-0.1', 'indoor': i == 9}, 'sensordatavalues': [{'value_type': 'P2', 'value': str(v)}]} for i, v in enumerate((5, 7, 9, 11, 0, 0, 0, 0, 0, 800))] + [{'location': {'latitude': '48.86', 'longitude': '2.35'}, 'sensordatavalues': [{'value_type': 'P2', 'value': '3'}]}]
         a = asyncio.run(Feeds(get).air()); self.assertEqual([(x['name'], x['pm'], x['n']) for x in a['world']], [('London', 8, 4)]); self.assertEqual((a['india'], len(calls)), ([], 1))
+    def test_ai_keeps_ai_headlines_from_publishers_and_drops_adult_models(self):
+        d = self.c.get('/live/api/ai').json()['data']
+        self.assertEqual([n['points'] for n in d['news']], [726, 561, 190, 153, 86, 85])
+        self.assertEqual(d['news'][0]['host'], 'notebookcheck.net')
+        self.assertEqual(len(d['models']), 6)
+    def test_ai_still_answers_when_one_source_is_down(self):
+        self.up.down = {'hn'}
+        d = self.c.get('/live/api/ai').json()['data']
+        self.assertEqual([len(d['news']), len(d['models'])], [0, 6])
     def test_page_still_served(self):
         self.assertEqual(self.c.get('/live/').status_code, 200)
 
