@@ -14,7 +14,7 @@ class WorldLiveFiles(StaticFiles):
         response.headers['Content-Security-Policy'] = (
             "default-src 'self'; script-src 'self'; "
             "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; "
-            "img-src 'self' data: https://gibs.earthdata.nasa.gov; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'none'")
+            "img-src 'self' data: https://gibs.earthdata.nasa.gov https://sdo.gsfc.nasa.gov https://cdn.star.nesdis.noaa.gov https://radar.weather.gov; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'none'")
         return response
 
 def attach_world_live(app, feeds=None):

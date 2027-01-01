@@ -431,6 +431,8 @@ class Feeds:
         if not news and not models:
             raise ValueError('no AI stories')
         news.sort(key=lambda n: -n['points'])
+        once = set()  # the same headline is often posted twice
+        news = [n for n in news if not (n['title'].lower() in once or once.add(n['title'].lower()))]
         return {'news': news[:30], 'models': models[:12]}
 
     async def water(self, city):
