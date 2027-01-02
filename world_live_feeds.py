@@ -1,5 +1,5 @@
 """Small cached read-only feeds for the /live page: planes, ships, earthquakes, hazards, space station, world news,
-weather, US storm warnings and Indian groundwater.
+weather, US storm warnings, Indian groundwater, river gauges, ocean buoys, polar ice and armed conflicts.
 
 Isolated from trading code. No keys, no database, no background work: an upstream is called only when a
 visitor asks and the cached copy has expired. If it fails, the last good copy is served with its real age.
@@ -196,6 +196,78 @@ Osmania University (Inhouse)|Osmania University|78.527|17.413
 Shanti nagar_1|Shanti Nagar|78.456|17.397""".splitlines())}
 
 
+# River gauges that publish without a key: id|river|place|lon|lat|source|station
+GAUGES = [v.split('|') for v in """mississippi|Mississippi|St. Louis|-90.18|38.63|us|07010000
+mississippi|Mississippi|Baton Rouge|-91.19|30.45|us|07374000
+missouri|Missouri|Omaha|-95.92|41.26|us|06610000
+ohio|Ohio|Louisville|-85.8|38.28|us|03294500
+colorado|Colorado River|Lees Ferry, Grand Canyon|-111.59|36.86|us|09380000
+columbia|Columbia|The Dalles|-121.17|45.61|us|14105700
+potomac|Potomac|Washington, DC|-77.13|38.95|us|01646500
+hudson|Hudson|Green Island, New York|-73.69|42.75|us|01358000
+riogrande|Rio Grande|Castolon, Texas|-103.52|29.13|us|08374550
+sacramento|Sacramento|Freeport, California|-121.5|38.46|us|11447650
+fraser|Fraser|Hope, British Columbia|-121.45|49.39|ca|08MF005
+mackenzie|Mackenzie|Norman Wells|-126.85|65.27|ca|10KA001
+stlawrence|St. Lawrence|Montreal|-73.62|45.42|ca|02OA016
+ottawa|Ottawa River|Ottawa|-75.83|45.35|ca|02KF005
+redriver|Red River|Winnipeg|-97.13|49.9|ca|05OJ015
+saskatchewan|Saskatchewan|The Pas|-101.21|53.84|ca|05KJ001
+thames|Thames|Kingston, London|-0.309|51.415|uk|3400TH
+seine|Seine|Paris|2.366|48.845|fr|F700000103
+loire|Loire|Blois|1.335|47.585|fr|K447001001
+rhone|Rhône|Tarascon|4.652|43.787|fr|V720001002
+rhine|Rhine|Cologne|6.963|50.937|de|KÖLN
+elbe|Elbe|Dresden|13.739|51.054|de|DRESDEN
+danube|Danube|Passau|13.459|48.576|de|PASSAU DONAU
+vistula|Vistula|Warsaw|21.108|52.186|pl|152210040
+vistula|Vistula|Kraków|19.843|50.04|pl|150190340""".split('\n')]
+# Polar stations and snow towns, with weather from MET Norway
+COLD = [('South Pole', 0, -89.9, 's'), ('Vostok, coldest place on record', 106.83, -78.46, 's'), ('McMurdo Station', 166.67, -77.85, 's'), ('Maitri, Indian station', 11.73, -70.77, 's'),
+        ('Bharati, Indian station', 76.19, -69.41, 's'), ('Concordia Station', 123.33, -75.1, 's'), ('Palmer Station', -64.05, -64.77, 's'),
+        ('North Pole', 0, 89.9, 'n'), ('Himadri, Indian station in Svalbard', 11.93, 78.92, 'n'), ('Longyearbyen, Svalbard', 15.64, 78.22, 'n'), ('Nuuk, Greenland', -51.72, 64.18, 'n'), ('Summit, Greenland', -38.46, 72.58, 'n'),
+        ('Utqiagvik, Alaska', -156.79, 71.29, 'n'), ('Resolute, Canada', -94.83, 74.7, 'n'), ('Murmansk, Russia', 33.08, 68.97, 'n'), ('Oymyakon, Siberia', 142.79, 63.46, 'n'),
+        ('Leh, Ladakh', 77.58, 34.16, 'm'), ('Gulmarg, Kashmir', 74.38, 34.05, 'm'), ('Manali, Himachal', 77.19, 32.24, 'm'), ('Auli, Uttarakhand', 79.57, 30.53, 'm'), ('Everest base camp', 86.85, 28.0, 'm'),
+        ('Niseko, Japan', 140.69, 42.8, 'm'), ('Zermatt, Switzerland', 7.75, 46.02, 'm'), ('Chamonix, France', 6.87, 45.92, 'm'), ('Tromsø, Norway', 18.96, 69.65, 'm'), ('Whistler, Canada', -122.95, 50.12, 'm'), ('Aspen, Colorado', -106.82, 39.19, 'm')]
+# Plain names for conflicts whose first link on Wikipedia's list is a broad or ambiguous page
+CONFLICT = {'Arab–Israeli conflict': ('Israel, Gaza, Lebanon and Iran', 34.6, 31.6), 'Myanmar conflict': ('Myanmar civil war', 95.9, 21), 'Sudanese Civil War': ('Sudan and South Sudan', 30.5, 14.5), 'Congolese Civil War': ('Eastern DR Congo', 28.9, -1.4),
+            'War in the Sahel': ('The Sahel: Mali, Burkina Faso, Niger', -1.5, 14.5), 'Russo-Ukrainian war': ('Russia and Ukraine', 36.3, 48.6), 'Yemeni civil war': ('Yemen', 45, 15.3), 'Timeline of Kurdish uprisings': ('Kurdish conflicts', 43.5, 37.1),
+            'Kashmir conflict': ('Kashmir conflict', 75.3, 33.9), 'Papua conflict': ('Papua conflict', 138.5, -4.3), 'Cabinda War': ('Cabinda, Angola', 12.5, -5.1), 'Insurgency in Cabo Delgado': ('Cabo Delgado, Mozambique', 39.5, -12.3),
+            'Cross border attacks in Sabah': ('Sabah border attacks', 118.3, 5.2), 'Casamance conflict': ('Casamance, Senegal', -15.6, 12.9), 'Nagorno-Karabakh conflict': ('Armenia and Azerbaijan border', 46.3, 39.9),
+            'Wars in the Caucasus': ('North Caucasus', 45.7, 43.2), 'Southern Thailand insurgency': ('Southern Thailand insurgency', 101.3, 6.5), 'Brazilian drug war': ('Gang violence in Brazil', -43.3, -22.8), 'Mexican drug war': ('Drug cartel violence in Mexico', -104.5, 24),
+            'Honduran gang crackdown': ('Gang crackdown in Honduras', -86.9, 14.9), 'Operation Yukthiya': ('Crime crackdown in Sri Lanka', 80.7, 7.6)}
+
+
+def conflicts_in(wiki):
+    """Rows of Wikipedia's list of ongoing armed conflicts: name, place, start year and deaths counted in the two latest years."""
+    out, years = [], [int(y) for y in re.findall(r'!\s*data-sort-type="number"\s*\|\s*(20\d\d) fatalities', wiki)[:2]]
+    if len(years) != 2:
+        raise ValueError('conflict table changed')
+    parts = re.split(r'\n===\s*((?:Major wars|Minor wars|Conflicts|Skirmishes)[^=]*?)\s*===', wiki)
+    for level, part in enumerate(parts[2::2]):
+        part = re.sub(r'(?is)<ref[^>/]*/>|<ref.*?</ref>|<!--.*?-->', '', part.split('\n|}')[0])
+        for _ in range(3):  # citations can hold other templates
+            part = re.sub(r'(?i)\{\{\s*(?:cite|efn|sfn|refn)[^{}]*\}\}', '', part)
+        for row in re.split(r'\n\|-[^\n]*', part)[2:]:
+            cells = re.split(r'\n\|(?![-}])', '\n' + row.strip())[1:]
+            if len(cells) < 7:
+                continue
+            links = re.findall(r'\[\[([^\]|#]+)', cells[1])
+            n = [re.search(r'\{\{nts\|([\d,]+)', c) or re.match(r'\D{0,12}([\d,]+)', c) for c in cells[-2:]]
+            since, where = re.search(r'\b(1[89]\d\d|20\d\d)\b', cells[0]), [text(f, 40) for f in re.findall(r'(?i)\{\{flag\w*\|([^}|]+)', cells[3])]
+            if not links or not where:
+                continue
+            page = links[0].strip()
+            plain = re.sub(r'\s*\([^)]*\)$', '', page)
+            name, lon, lat = CONFLICT.get(plain, (re.sub(r'^(Terrorism|Communal conflicts|Ethnic violence|Ethnic conflict|Factional violence) in ', 'Armed violence in ', re.sub(r'^Timeline of terrorism in', 'Armed violence in', plain)), None, None))
+            out.append({'id': re.sub(r'[^a-z0-9]+', '-', plain.lower())[:50].strip('-'), 'name': text(name, 70), 'page': page[:120], 'level': level, 'since': int(since[1]) if since else None, 'p': [lon, lat] if lon else None,
+                        'where': where[:12], 'dead': [int(m[1].replace(',', '') or 0) if m else None for m in n],
+                        'parts': [text(re.sub(r'\s*\([^)]*\)$', '', x), 70) for x in dict.fromkeys(links[1:7])]})
+    if len(out) < 15:
+        raise ValueError('conflict table changed')
+    return {'years': years, 'rows': out[:80]}
+
+
 class CurrentEvents(HTMLParser):
     """Reads one day of Wikipedia's Current events portal into topic, story, summary and source link."""
     def __init__(self):
@@ -285,7 +357,7 @@ class Feeds:
                     body += part
                     if len(body) > MAX_BYTES:
                         raise ValueError('feed too large')
-        return json.loads(bytes(body))
+        return body.decode('utf-8', 'replace') if urlsplit(url).path.endswith(('.csv', '.txt')) else json.loads(bytes(body))
 
     async def cached(self, key, ttl, make, allow=lambda: True, keep=1800):
         """Return (data, age in seconds), or (None, None) when there is nothing recent enough to show."""
@@ -359,22 +431,139 @@ class Feeds:
         order = list(WARNINGS)
         return [{**x, 'areas': x['areas'][:6], 'more': max(0, len(x['areas']) - 6)} for x in sorted(got.values(), key=lambda x: (order.index(x['event']), x['state']))][:40]
 
-    async def weather(self):
-        """Current conditions for a fixed list of cities from MET Norway (CC BY 4.0), a few at a time."""
+    async def sky(self, places):
+        """Current conditions from MET Norway (CC BY 4.0) for (name, lon, lat, ...) places, a few at a time."""
         gate = asyncio.Semaphore(5)
 
-        async def one(name, lon, lat):
+        async def one(name, lon, lat, *kind):
             async with gate:
                 d = await self.get('https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=%.2f&lon=%.2f' % (lat, lon))
             now = d['properties']['timeseries'][0]['data']
             i, n = now['instant']['details'], now.get('next_1_hours') or now.get('next_6_hours') or {}
             return {'name': name, 'p': [lon, lat], 'c': round(i['air_temperature']), 'wind': round(i['wind_speed'] * 3.6), 'wet': round(i['relative_humidity']),
-                    'sky': re.sub(r'[^a-z]', '', str((n.get('summary') or {}).get('symbol_code', '')).split('_')[0])[:40], 'mm': num((n.get('details') or {}).get('precipitation_amount')) or 0}
-        got = await asyncio.gather(*(one(*c) for c in CITIES), return_exceptions=True)
+                    'sky': re.sub(r'[^a-z]', '', str((n.get('summary') or {}).get('symbol_code', '')).split('_')[0])[:40], 'mm': num((n.get('details') or {}).get('precipitation_amount')) or 0, **({'at': kind[0]} if kind else {})}
+        got = await asyncio.gather(*(one(*c) for c in places), return_exceptions=True)
         out = [x for x in got if isinstance(x, dict)]
         if len(out) < 5:
             raise ValueError('weather unavailable')
         return out
+
+    async def weather(self):
+        return await self.sky(CITIES)
+
+    async def rivers(self):
+        """Level and flow at big-river gauges from six national services. One service failing leaves the rest."""
+        when = lambda v: int(datetime.datetime.fromisoformat(str(v).replace('Z', '+00:00')).timestamp() * 1000)
+        by = {}
+        for g in GAUGES:
+            by.setdefault(g[5], []).append(g)
+
+        async def us():
+            d, o = await self.get('https://waterservices.usgs.gov/nwis/iv/?' + urlencode({'format': 'json', 'sites': ','.join(g[6] for g in by['us']), 'parameterCd': '00065,00060'})), {}
+            for t in d['value']['timeSeries']:
+                v = (t['values'][0]['value'] or [None])[-1]
+                x = float(v['value']) if v else -1
+                if x > 0:
+                    y = o.setdefault(t['sourceInfo']['siteCode'][0]['value'], {})
+                    flow = t['variable']['variableCode'][0]['value'] == '00060'
+                    y['q' if flow else 'm'] = round(x * (.0283168 if flow else .3048), 2)
+                    y['t'] = when(v['dateTime'])
+            return o
+
+        async def ca(code):
+            f = (await self.get('https://api.weather.gc.ca/collections/hydrometric-realtime/items?STATION_NUMBER=%s&limit=1&sortby=-DATETIME&f=json' % code))['features'][0]['properties']
+            return {code: {'m': num(f.get('LEVEL')), 'q': num(f.get('DISCHARGE')), 't': when(f['DATETIME'])}}
+
+        async def uk(code):
+            d = (await self.get('https://environment.data.gov.uk/flood-monitoring/id/stations/' + code))['items']
+            v = max((m['latestReading'] for m in d['measures'] if m.get('parameter') == 'level' and isinstance(m.get('latestReading'), dict)), key=lambda x: x['dateTime'])
+            s = d.get('stageScale') or {}
+            hi, lo = num(s.get('typicalRangeHigh')), num(s.get('typicalRangeLow'))
+            return {code: {'m': num(v['value']), 't': when(v['dateTime']), 'st': None if hi is None or lo is None else 'high' if v['value'] > hi else 'low' if v['value'] < lo else 'normal'}}
+
+        async def fr(code):
+            y = {}
+            for x in (await self.get('https://hubeau.eaufrance.fr/api/v2/hydrometrie/observations_tr?code_entite=%s&grandeur_hydro=Q,H&size=40&fields=date_obs,resultat_obs,grandeur_hydro' % code))['data']:
+                k = {'Q': 'q', 'H': 'm'}.get(x['grandeur_hydro'])
+                if k and k not in y and num(x['resultat_obs']) is not None:
+                    y[k] = round(x['resultat_obs'] / 1000, 2)
+                    y['t'] = max(y.get('t', 0), when(x['date_obs']))
+            return {code: y}
+
+        async def de():
+            o = {}
+            for x in await self.get('https://www.pegelonline.wsv.de/webservices/rest-api/v2/stations.json?' + urlencode({'ids': ','.join(g[6] for g in by['de']), 'includeTimeseries': 'true', 'includeCurrentMeasurement': 'true'}, quote_via=quote)):
+                y = o.setdefault(x['shortname'], {})
+                for t in x['timeseries']:
+                    c = t.get('currentMeasurement') or {}
+                    k = {'W': 'm', 'Q': 'q', 'WT': 'c'}.get(t['shortname'])
+                    if k and num(c.get('value')) is not None:
+                        y[k] = round(c['value'] / 100, 2) if k == 'm' else c['value']
+                        y['t'] = max(y.get('t', 0), when(c['timestamp']))
+                        if k == 'm' and c.get('stateMnwMhw') in ('low', 'normal', 'high'):
+                            y['st'] = c['stateMnwMhw']
+            return o
+
+        async def pl():
+            o, want = {}, {g[6] for g in by['pl']}
+            for x in await self.get('https://danepubliczne.imgw.pl/api/data/hydro/'):
+                if x.get('id_stacji') in want and x.get('stan_wody'):
+                    m, warn = float(x['stan_wody']) / 100, float(x.get('stan_ostrzegawczy') or 9999) / 100
+                    o[x['id_stacji']] = {'m': m, 'q': float(x['przeplyw']) if x.get('przeplyw') else None, 't': when(x['stan_wody_data_pomiaru'].replace(' ', 'T') + '+00:00'), 'st': 'high' if m >= warn else None}
+            return o
+
+        got, seen = await asyncio.gather(us(), de(), pl(), *(ca(g[6]) for g in by['ca']), *(uk(g[6]) for g in by['uk']), *(fr(g[6]) for g in by['fr']), return_exceptions=True), {}
+        for x in got:
+            if isinstance(x, dict):
+                seen.update(x)
+        now, out = time.time() * 1000, []
+        for rid, river, place, lon, lat, src, code in GAUGES:
+            x = seen.get(code) or {}
+            if x.get('t') and -36e5 < now - x['t'] < 2 * 864e5 and (x.get('m') is not None or x.get('q')):  # a frozen or broken gauge goes quiet
+                out.append({'id': rid, 'river': river, 'place': place, 'p': [float(lon), float(lat)], 'src': src, 'code': code, 'm': x.get('m'), 'q': x.get('q') or None, 'c': x.get('c'), 'st': x.get('st'), 't': min(x['t'], int(now))})
+        if not out:
+            raise ValueError('no river gauges')
+        return out
+
+    async def ocean(self):
+        """Newest report from each NOAA buoy: wave height, sea temperature and wind."""
+        out, now = [], datetime.datetime.now(datetime.timezone.utc)
+        for line in (await self.get('https://www.ndbc.noaa.gov/data/latest_obs/latest_obs.txt')).splitlines():
+            v = line.split()
+            if line.startswith('#') or len(v) < 20:
+                continue
+            try:
+                f = lambda i: None if v[i] == 'MM' else float(v[i])
+                at, age = point(float(v[2]), float(v[1])), (now - datetime.datetime(*map(int, v[3:8]), tzinfo=datetime.timezone.utc)).total_seconds()
+                wave, sea, wind = f(11), f(18), f(9)
+            except ValueError:
+                continue
+            if at and -3600 < age < 21600 and (wave is not None or sea is not None) and not (wave or 0) > 25 and not (sea is not None and not -3 < sea < 38):
+                out.append([*at, v[0][:8], wave, sea, None if wind is None else round(wind * 3.6), max(0, round(age / 60))])
+        if len(out) < 20:
+            raise ValueError('no buoys')
+        return out[:900]
+
+    async def ice(self):
+        """Daily sea ice extent at both poles against the 1981 to 2010 average (NSIDC), and weather at polar and snowy places."""
+        async def pole(hemi, letter):
+            base = 'https://noaadata.apps.nsidc.org/NOAA/G02135/%s/daily/data/%s_seaice_extent_' % (hemi, letter)
+            d, c = await asyncio.gather(self.get(base + 'daily_v4.0.csv'), self.get(base + 'climatology_1981-2010_v4.0.csv'))
+            usual = {int(r[0]): float(r[1]) for r in (x.split(',') for x in c.splitlines()) if r[0].strip().isdigit()}
+            days = [(datetime.date(int(r[0]), int(r[1]), int(r[2])), float(r[3])) for r in (x.split(',', 5) for x in d.splitlines()[-430:]) if r[0].strip().isdigit() and float(r[3]) > 0]
+            last, norm = days[-1], lambda d_: usual[min(d_.timetuple().tm_yday, 365)]
+            year = [x for x in days if (last[0] - x[0]).days <= 364]
+            ago = min(days, key=lambda x: abs((last[0] - x[0]).days - 365))
+            return {'day': last[0].isoformat(), 'now': round(last[1], 2), 'usual': round(norm(last[0]), 2), 'ago': round(ago[1], 2), 'line': [[x[0].isoformat(), round(x[1], 2), round(norm(x[0]), 2)] for x in year[::-7][::-1]]}
+        n, s_, spots = await asyncio.gather(pole('north', 'N'), pole('south', 'S'), self.sky(COLD), return_exceptions=True)
+        ok = lambda x, k: x if isinstance(x, k) else None
+        if not any(ok(x, (dict, list)) for x in (n, s_, spots)):
+            raise ValueError('no ice data')
+        return {'n': ok(n, dict), 's': ok(s_, dict), 'spots': ok(spots, list) or []}
+
+    async def conflicts(self):
+        d = await self.get('https://en.wikipedia.org/w/api.php?action=parse&page=List_of_ongoing_armed_conflicts&prop=wikitext&format=json&formatversion=2')
+        return conflicts_in(d['parse']['wikitext'])
 
     async def air(self):
         """PM2.5 from open citizen sensors by city, plus India's official station index when a data.gov.in key is set."""
@@ -556,6 +745,15 @@ def attach_world_live_feeds(app, feeds=None):
         name, lon, lat = WATER[city][:3]
         return reply({'city': city, 'name': name, 'p': [lon, lat], 'data': data, 'age': age}, 600 if data else 30)
 
+    def simple(key, ttl, keep, make, fresh):
+        async def handler():
+            data, age = await feeds.cached(key, ttl, make, keep=keep)
+            return reply({'data': data, 'age': age}, fresh if data else 30)
+        app.add_api_route('/live/api/' + key, handler, methods=['GET'], include_in_schema=False)
+    simple('rivers', 900, 10800, feeds.rivers, 300)
+    simple('ocean', 1200, 10800, feeds.ocean, 300)
+    simple('ice', 3600, 86400, feeds.ice, 600)
+    simple('conflicts', 21600, 172800, feeds.conflicts, 1800)
     app.add_api_route('/live/api/weather', weather, methods=['GET'], include_in_schema=False)
     app.add_api_route('/live/api/air', air, methods=['GET'], include_in_schema=False)
     app.add_api_route('/live/api/ai', ai, methods=['GET'], include_in_schema=False)
