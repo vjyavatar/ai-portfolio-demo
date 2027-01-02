@@ -14,7 +14,7 @@ class WorldLiveFiles(StaticFiles):
         response.headers['Content-Security-Policy'] = (
             "default-src 'self'; script-src 'self'; worker-src 'self' blob:; connect-src 'self' https://tiles.openfreemap.org https://gibs.earthdata.nasa.gov https://elevation-tiles-prod.s3.amazonaws.com; "
             "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; "
-            "img-src 'self' data: blob: https://gibs.earthdata.nasa.gov https://sdo.gsfc.nasa.gov https://cdn.star.nesdis.noaa.gov https://radar.weather.gov https://noaadata.apps.nsidc.org; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'none'")
+            "img-src 'self' data: blob: https://gibs.earthdata.nasa.gov https://sdo.gsfc.nasa.gov https://cdn.star.nesdis.noaa.gov https://radar.weather.gov https://noaadata.apps.nsidc.org https://www.ndbc.noaa.gov https://volcanoes.usgs.gov https://usgs-nims-images.s3.amazonaws.com https://weathercam.digitraffic.fi https://tdcctv.data.one.gov.hk https://images.data.gov.sg https://s3-eu-west-1.amazonaws.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'none'")
         return response
 
 def attach_world_live(app, feeds=None):
