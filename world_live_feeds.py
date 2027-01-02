@@ -1,5 +1,5 @@
 """Small cached read-only feeds for the /live page: planes, ships, earthquakes, hazards, space station, world news,
-weather, US storm warnings, Indian groundwater, river gauges, ocean buoys, polar ice and armed conflicts.
+weather, breaking headlines, public cameras, US storm warnings, Indian groundwater, river gauges, ocean buoys, polar ice and armed conflicts.
 
 Isolated from trading code. No keys, no database, no background work: an upstream is called only when a
 visitor asks and the cached copy has expired. If it fails, the last good copy is served with its real age.
@@ -33,6 +33,14 @@ AI_WORDS = re.compile(r"\b(AI|A\.I\.|AGI|LLMs?|GPT\S*|ChatGPT|OpenAI|Anthropic|C
 SOCIAL = {'x.com', 'twitter.com', 'reddit.com', 'imgur.com', 'facebook.com', 'instagram.com', 'youtube.com', 'youtu.be', 'archive.ph'}
 MODEL = re.compile(r'^[\w.-]{1,60}/[\w.-]{1,90}$')
 ADULT = re.compile(r'nsfw|not-for-all|uncensor|abliterat|porn|erotic|hentai|undress|nud(e|ify)', re.I)
+
+
+GDELT = {'travel': '(airspace OR flights OR airport) (closed OR closure OR suspended OR cancelled OR disrupted OR diverted)',
+         'events': '(killed OR explosion OR earthquake OR evacuated OR crash OR attack OR strikes OR cyclone OR flooding)',
+         'india': '(killed OR accident OR avalanche OR stampede OR derailed OR blast OR outage OR evacuated OR stranded) sourcecountry:india',
+         'supply': '(hormuz OR "oil prices" OR outbreak OR blackout OR tsunami OR ceasefire OR "state of emergency" OR "travel advisory")'}
+# Singapore road cameras worth a look
+SG_CAMS = {'2701': 'Causeway to Malaysia, Singapore', '4703': 'Second Link at Tuas, Singapore', '4798': 'Sentosa Gateway, Singapore'}
 
 
 def text(v, n=60):
@@ -338,15 +346,16 @@ class Budget:
 class Feeds:
     def __init__(self, get=None):
         self.cache, self.locks, self.failed, self.budget = {}, {}, {}, Budget()
+        self.headline_task = None
         self.air_key = os.environ.get('DATA_GOV_IN_KEY', '').strip()  # free key from data.gov.in, needed for India's official air quality
         self.plane_key = os.environ.get('ADSB_LOL_KEY', '').strip()  # optional free key from adsb.lol, 1,000 lookups a day
         if self.plane_key:
             self.budget = Budget(40, 92.0)
-        self.get = get or self._get
+        self.get, self.pace, self.gdelt_lock, self.gdelt_at = get or self._get, 7 if get is None else 0, asyncio.Lock(), -1e9
 
     async def _get(self, url):
         slow = 'nwdp.nwic.gov.in' in url or 'data.gov.in' in url  # the portal searches hundreds of thousands of rows
-        async with httpx.AsyncClient(timeout=httpx.Timeout(45 if slow else 10, connect=8), headers=HEADERS, follow_redirects=False) as c:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(45 if slow else 25 if 'gdeltproject' in url else 10, connect=8), headers=HEADERS, follow_redirects=False) as c:
             async with c.stream('GET', url, headers={'x-api-key': self.plane_key} if self.plane_key and url.startswith('https://api.adsb.lol/') else None) as r:
                 if r.status_code == 429 and 'adsb.lol' in url:
                     wait = r.headers.get('retry-after', '')
@@ -414,6 +423,55 @@ class Feeds:
         if not out:
             raise ValueError('no stories')
         return out[:90]
+
+    async def headlines(self, kind):
+        """English headlines of the last 12 hours from the GDELT Project: publisher's title, link, site and time."""
+        url = 'https://api.gdeltproject.org/api/v2/doc/doc?' + urlencode({
+            'query': GDELT[kind] + ' sourcelang:english', 'mode': 'artlist', 'maxrecords': 150, 'timespan': '12h', 'sort': 'hybridrel', 'format': 'json'}, quote_via=quote)
+        async with self.gdelt_lock:  # GDELT asks for at most one request every 5 seconds
+            await asyncio.sleep(max(0, self.gdelt_at + self.pace - time.monotonic()))
+            try:
+                d = await self.get(url)
+            finally:
+                self.gdelt_at = time.monotonic()
+        out = []
+        for a in d.get('articles') or []:
+            link, title = str(a.get('url') or ''), text(a.get('title'), 200)
+            if re.match(r'https?://', link) and len(link) < 500 and len(title) > 24:
+                try:
+                    at = datetime.datetime.strptime(str(a.get('seendate')), '%Y%m%dT%H%M%SZ').replace(tzinfo=datetime.timezone.utc)
+                except ValueError:
+                    continue
+                out.append([title, link, text(a.get('domain'), 60), round(at.timestamp() * 1000)])
+        if not out:
+            raise ValueError('no headlines')
+        return out
+
+    async def cams(self):
+        """Public still cameras whose picture address changes: NOAA ocean buoys and Singapore roads."""
+        async def buoys():
+            out = []
+            for x in await self.get('https://www.ndbc.noaa.gov/buoycams.php'):
+                at, m = point(x.get('lng'), x.get('lat')), re.fullmatch(r'\w{2,8}_(\d{4})_(\d\d)_(\d\d)_(\d\d)(\d\d)\.jpg', str(x.get('img') or ''))
+                if at and m and re.fullmatch(r'\w{3,8}', str(x.get('id'))):
+                    t = datetime.datetime(*map(int, m.groups()), tzinfo=datetime.timezone.utc).timestamp()
+                    if time.time() - t < 6 * 3600:
+                        out.append({'k': 'buoy', 'id': x['id'], 'n': 'Ocean buoy ' + x['id'], 'p': at, 't': round(t * 1000),
+                                    'u': 'https://www.ndbc.noaa.gov/images/buoycam/' + x['img']})
+            return out
+
+        async def singapore():
+            d, out = (await self.get('https://api.data.gov.sg/v1/transport/traffic-images'))['items'][0], []
+            for c in d['cameras']:
+                at = point(c['location'].get('longitude'), c['location'].get('latitude'))
+                if at and c.get('camera_id') in SG_CAMS and str(c.get('image')).startswith('https://images.data.gov.sg/'):
+                    out.append({'k': 'city', 'id': 'sg' + c['camera_id'], 'n': SG_CAMS[c['camera_id']], 'p': at, 'u': c['image'],
+                                't': round(datetime.datetime.fromisoformat(c['timestamp']).timestamp() * 1000)})
+            return out
+        got = [x for part in await asyncio.gather(buoys(), singapore(), return_exceptions=True) if isinstance(part, list) for x in part]
+        if not got:
+            raise ValueError('no cameras')
+        return got
 
     async def warnings(self):
         """US National Weather Service tornado, storm and winter warnings, one line per state and type."""
@@ -713,7 +771,7 @@ def attach_world_live_feeds(app, feeds=None):
         return JSONResponse(body, headers={'Cache-Control': 'public, max-age=%d' % seconds, 'X-Content-Type-Options': 'nosniff'})
 
     async def world():
-        jobs = (('quakes', 90, feeds.quakes), ('hazards', 600, feeds.hazards), ('station', 240, feeds.station), ('ships', 120, feeds.ships), ('news', 1200, feeds.news), ('warnings', 180, feeds.warnings))
+        jobs = (('quakes', 90, feeds.quakes), ('hazards', 600, feeds.hazards), ('station', 240, feeds.station), ('ships', 120, feeds.ships), ('news', 600, feeds.news), ('warnings', 180, feeds.warnings))
         got = await asyncio.gather(*(feeds.cached(k, ttl, make, keep={'station': 420, 'news': 21600}.get(k, 1200)) for k, ttl, make in jobs))
         return reply({'now': round(time.time() * 1000), **{j[0]: {'data': g[0], 'age': g[1]} for j, g in zip(jobs, got)}}, 30)
 
@@ -750,6 +808,25 @@ def attach_world_live_feeds(app, feeds=None):
             data, age = await feeds.cached(key, ttl, make, keep=keep)
             return reply({'data': data, 'age': age}, fresh if data else 30)
         app.add_api_route('/live/api/' + key, handler, methods=['GET'], include_in_schema=False)
+    simple('cams', 300, 3600, feeds.cams, 120)
+
+    async def breaking():
+        # Four searches, seconds apart, are too slow to wait for: answer with what is here while one visitor's request refreshes the rest
+        async def refresh():
+            for kind in GDELT:
+                await feeds.cached('gdelt:' + kind, 600, lambda: feeds.headlines(kind), keep=10800)
+        if feeds.headline_task is None or feeds.headline_task.done():
+            feeds.headline_task = asyncio.create_task(refresh())
+        await asyncio.wait({feeds.headline_task}, timeout=8)
+        rows, ages, now = [], [], time.monotonic()
+        for kind in GDELT:
+            data, at = feeds.cache.get('gdelt:' + kind, (None, 0))
+            if data and now - at <= 10800:
+                rows += [[kind[0], *x] for x in data]
+                ages.append(round(now - at))
+        more = len(ages) < len(GDELT)
+        return reply({'data': rows or None, 'age': max(ages) if ages else None, 'more': more}, 15 if more else 120)
+    app.add_api_route('/live/api/breaking', breaking, methods=['GET'], include_in_schema=False)
     simple('rivers', 900, 10800, feeds.rivers, 300)
     simple('ocean', 1200, 10800, feeds.ocean, 300)
     simple('ice', 3600, 86400, feeds.ice, 600)
