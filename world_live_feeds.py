@@ -36,6 +36,7 @@ ADULT = re.compile(r'nsfw|not-for-all|uncensor|abliterat|porn|erotic|hentai|undr
 
 
 GAL = 'https://storage.googleapis.com/data.gdeltproject.org/gdeltv3/gal/%s00.gal.json.gz'  # GDELT's article list, one small file a minute
+PLAIN = re.compile(r'logo|favicon|placeholder|default|share[-_]?image|og[-_]?image|avatar|\.svg', re.I)  # pictures of the outlet, not of the story
 NEWSY = re.compile(r"\b(airspace|flights?|airports?|airlines?|killed|kills|dead|dies|deaths?|toll|explosions?|blasts?|earthquake|quake|evacuat\w+|crash\w*|attack\w*|strikes?|missiles?|drones?|cyclone|typhoon|"
                    r"hurricane|flood\w*|landslide|avalanche|stampede|derail\w*|collaps\w+|wildfire|eruption|tsunami|blackout|outage|hormuz|tankers?|oil prices?|outbreak|state of emergency|travel advisor\w+|ceasefire)\b", re.I)
 # Singapore road cameras worth a look
@@ -451,7 +452,10 @@ class Feeds:
                 title, link = text(a.get('title'), 200), str(a.get('url') or '')
                 if a.get('lang') == 'en' and len(title) > 24 and NEWSY.search(title) and re.match(r'https?://', link) and len(link) < 500 \
                         and str(a.get('date') or '')[:10] >= time.strftime('%Y-%m-%d', time.gmtime(m * 60 - 86400)):
-                    self.heads.setdefault(re.sub(r'\W+', '', title.lower())[:90], [title, link, text(a.get('domain'), 60), m * 60000])
+                    image = str(a.get('image') or '')
+                    if not re.match(r'https://[\w.-]+/', image) or len(image) > 400 or PLAIN.search(image):
+                        image = ''
+                    self.heads.setdefault(re.sub(r'\W+', '', title.lower())[:90], [title, link, text(a.get('domain'), 60), m * 60000, image])
             self.read[m] = 1
         await asyncio.gather(*(one(m) for m in todo))
         self.heads = {k: v for k, v in self.heads.items() if v[3] > (now - 360) * 60000}
