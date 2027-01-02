@@ -143,11 +143,11 @@ class FeedTests(unittest.TestCase):
         async def get(url):
             if 'gal.json.gz' not in url: raise OSError('down')
             n.append(url)
-            return '\n'.join([line('Airspace closed over test city this morning'), line('Airspace closed over test city this morning!'), line('A calm day at the village market again'), line('Old airspace closure remembered by many', date='2020-01-01T00:00:00Z'),
+            return '\n'.join([line('Airspace closed over test city this morning', image='https://news.example/p.jpg'), line('Airspace closed over test city this morning!'), line('A calm day at the village market again'), line('Old airspace closure remembered by many', date='2020-01-01T00:00:00Z'),
                               line('Flights cancelled, and the link is bad here', url='javascript:x'), line('Vuelos cancelados en Dubai airport hoy mismo', lang='es'), 'junk'])
         app = FastAPI(); attach_world_live(app, Feeds(get))
         with TestClient(app) as c: d = c.get('/live/api/breaking').json(); c.get('/live/api/breaking')
-        self.assertEqual(([x[:3] for x in d['data']], d['more']), ([['Airspace closed over test city this morning', 'https://news.example/a', 'news.example']], False)); self.assertEqual(len(n), len(set(n)))
+        self.assertEqual(([x[:3] + x[4:] for x in d['data']], d['more']), ([['Airspace closed over test city this morning', 'https://news.example/a', 'news.example', 'https://news.example/p.jpg']], False)); self.assertEqual(len(n), len(set(n)))
     def test_cameras_drop_stale_pictures_and_odd_names(self):
         t = datetime.datetime.now(datetime.timezone.utc)
         async def get(url):
