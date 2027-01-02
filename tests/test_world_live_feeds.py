@@ -137,6 +137,20 @@ class FeedTests(unittest.TestCase):
         async def down(url): raise OSError('down')
         app = FastAPI(); attach_world_live(app, Feeds(down)); c = TestClient(app)
         for k in ('rivers', 'ocean', 'ice', 'conflicts'): self.assertEqual(c.get('/live/api/' + k).json(), {'data': None, 'age': None})
+    def test_breaking_headlines_keep_good_rows_and_survive_a_refused_search(self):
+        async def get(url):
+            if 'hormuz' in url: raise ValueError('Please limit requests')
+            if 'gdeltproject' in url: return {'articles': [{'title': 'Airspace closed over test city this morning', 'url': 'https://news.example/a', 'domain': 'news.example', 'seendate': '20270102T104500Z'}, {'title': 'Bad link, long enough to be a title', 'url': 'javascript:x', 'domain': 'x', 'seendate': '20270102T104500Z'}]}
+            raise OSError('down')
+        app = FastAPI(); attach_world_live(app, Feeds(get))
+        with TestClient(app) as c: d = c.get('/live/api/breaking').json()
+        self.assertEqual((len(d['data']), d['more']), (3, True)); self.assertEqual(d['data'][0], ['t', 'Airspace closed over test city this morning', 'https://news.example/a', 'news.example', 1798886700000])
+    def test_cameras_drop_stale_pictures_and_odd_names(self):
+        t = datetime.datetime.now(datetime.timezone.utc)
+        async def get(url):
+            if 'ndbc' in url: return [{'id': '41004', 'lat': 32.5, 'lng': -79.1, 'img': 'Z20A_' + t.strftime('%Y_%m_%d_%H%M') + '.jpg'}, {'id': '1', 'lat': 1, 'lng': 1, 'img': 'Z_2020_01_01_0000.jpg'}, {'id': '41005', 'lat': 1, 'lng': 1, 'img': '../x.jpg'}, {'id': '41006', 'lat': 1, 'lng': 1, 'img': None}]
+            return {'items': [{'cameras': [{'camera_id': '2701', 'timestamp': '2027-01-02T20:10:52+08:00', 'image': 'https://images.data.gov.sg/a.jpg', 'location': {'latitude': 1.4, 'longitude': 103.7}}, {'camera_id': '4798', 'timestamp': '2027-01-02T20:10:52+08:00', 'image': 'https://evil.example/a.jpg', 'location': {'latitude': 1.2, 'longitude': 103.8}}]}]}
+        self.assertEqual([x['id'] for x in asyncio.run(Feeds(get).cams())], ['41004', 'sg2701'])
     def test_page_still_served(self):
         self.assertEqual(self.c.get('/live/').status_code, 200)
 
