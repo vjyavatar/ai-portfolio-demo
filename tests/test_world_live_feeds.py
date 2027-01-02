@@ -4,7 +4,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from world_live_feeds import DEPTH, Budget, Feeds
+from world_live_feeds import DEPTH, Budget, Feeds, conflicts_in
 from world_live_site import attach_world_live
 SAMPLES = (ROOT / 'tests' / 'world_live_samples.json').read_text(encoding='utf-8')
 
@@ -103,6 +103,40 @@ class FeedTests(unittest.TestCase):
         self.up.down = {'hn'}
         d = self.c.get('/live/api/ai').json()['data']
         self.assertEqual([len(d['news']), len(d['models'])], [0, 6])
+    def test_rivers_convert_units_and_drop_stale_or_broken_gauges(self):
+        now = datetime.datetime.now(datetime.timezone.utc); iso = lambda h: (now - datetime.timedelta(hours=h)).isoformat()
+        def us(site, code, v, h): return {'sourceInfo': {'siteCode': [{'value': site}]}, 'variable': {'variableCode': [{'value': code}]}, 'values': [{'value': [{'value': v, 'dateTime': iso(h)}]}]}
+        async def get(url):
+            if 'usgs' in url: return {'value': {'timeSeries': [us('07374000', '00060', '364000', 1), us('07374000', '00065', '13.55', 1), us('07010000', '00065', '3.2', 99), us('09380000', '00065', '-999999', 1)]}}
+            if 'pegelonline' in url: return [{'shortname': 'DRESDEN', 'timeseries': [{'shortname': 'W', 'currentMeasurement': {'timestamp': iso(0), 'value': 197.0, 'stateMnwMhw': 'normal'}}]}]
+            raise OSError('down')
+        r = {x['code']: x for x in asyncio.run(Feeds(get).rivers())}
+        self.assertEqual(set(r), {'07374000', 'DRESDEN'})
+        self.assertEqual((r['07374000']['m'], r['07374000']['q'], r['DRESDEN']['m'], r['DRESDEN']['st']), (4.13, 10307.32, 1.97, 'normal'))
+    def test_ocean_reads_buoys_and_skips_old_and_impossible_rows(self):
+        t = datetime.datetime.now(datetime.timezone.utc); row = lambda i, when, wave, sea: '%s 10.0 -20.0 %s 76 3.5 4.1 %s MM MM MM 1012 MM 25.7 %s MM MM MM' % (i, when.strftime('%Y %m %d %H %M'), wave, sea)
+        rows = [row('B%d' % i, t, '2.0', '20.0') for i in range(25)] + [row('OLD', t - datetime.timedelta(days=2), '2.0', '20'), row('HOT', t, '2.0', '99'), row('NONE', t, 'MM', 'MM'), 'junk']
+        async def get(url): return '#STN\n' + '\n'.join(rows)
+        o = asyncio.run(Feeds(get).ocean()); self.assertEqual(len(o), 25); self.assertEqual(o[0][:6], [-20.0, 10.0, 'B0', 2.0, 20.0, 13])
+    def test_ice_compares_with_the_usual_day(self):
+        days = [datetime.date(2026, 1, 1) + datetime.timedelta(days=i) for i in range(365)]
+        daily = 'Year, Month, Day, Extent, Missing, Source\nYYYY, MM, DD, x, x, x\n' + '\n'.join("%d, %d, %d, %.3f, 0.000, ['a, b']" % (d.year, d.month, d.day, 12) for d in days)
+        async def get(url):
+            if 'climatology' in url: return 'std Years\nDOY, Average\n' + '\n'.join('%03d, 13.0, 0.6' % i for i in range(1, 366))
+            if 'nsidc' in url: return daily
+            raise OSError('down')
+        d = asyncio.run(Feeds(get).ice()); self.assertEqual((d['n']['day'], d['n']['now'], d['n']['usual'], d['spots']), ('2026-12-31', 12.0, 13.0, [])); self.assertGreater(len(d['s']['line']), 50)
+    def test_conflicts_read_names_places_and_counts(self):
+        head = '{| class="wikitable"\n|-\n! Start\n! data-sort-type="number" | Cumulative fatalities\n! data-sort-type="number" | 2025 fatalities\n! data-sort-type="number" | 2026 fatalities\n'
+        def row(i): return '|-\n| 2014\n| [[Test war %d (2014–present)|War]] and [[Other]]\n| [[Asia]]\n| {{flag|India}} {{flagcountry|Nepal}}\n| {{nts|9000}}\n| {{nts|1,200}}{{cite web|title=5 <b>x</b>}}\n| {{nts|900}}<ref>77</ref>\n' % i
+        d = conflicts_in('\n===Major wars (x)===\n' + head + ''.join(row(i) for i in range(16)) + '|}')
+        self.assertEqual((d['years'], len(d['rows'])), ([2025, 2026], 16))
+        self.assertEqual({k: d['rows'][0][k] for k in ('name', 'level', 'since', 'where', 'dead', 'parts')}, {'name': 'Test war 0', 'level': 0, 'since': 2014, 'where': ['India', 'Nepal'], 'dead': [1200, 900], 'parts': ['Other']})
+        with self.assertRaises(ValueError): conflicts_in('the page was rewritten')
+    def test_new_feeds_answer_even_when_everything_is_down(self):
+        async def down(url): raise OSError('down')
+        app = FastAPI(); attach_world_live(app, Feeds(down)); c = TestClient(app)
+        for k in ('rivers', 'ocean', 'ice', 'conflicts'): self.assertEqual(c.get('/live/api/' + k).json(), {'data': None, 'age': None})
     def test_page_still_served(self):
         self.assertEqual(self.c.get('/live/').status_code, 200)
 

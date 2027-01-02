@@ -19,11 +19,11 @@ class WorldLiveTests(unittest.TestCase):
             self.assertEqual(self.client.get('/live/' + name).status_code, 200, name)
         self.assertNotRegex(r.text, r'<script(?![^>]*src=)')
         self.assertIn("script-src 'self'", r.headers['content-security-policy'])
-    def test_street_map_library_is_served_and_only_the_tile_host_is_allowed(self):
+    def test_street_map_library_is_served_and_only_map_hosts_are_allowed(self):
         for name in ('maplibre-gl-csp.js', 'maplibre-gl-csp-worker.js'):
             self.assertEqual(self.client.get('/live/' + name).status_code, 200)
         csp = self.client.get('/live/').headers['content-security-policy']
-        self.assertIn("connect-src 'self' https://tiles.openfreemap.org;", csp)
+        self.assertIn("connect-src 'self' https://tiles.openfreemap.org https://gibs.earthdata.nasa.gov https://elevation-tiles-prod.s3.amazonaws.com;", csp)
     def test_redirect_without_slash(self):
         self.assertEqual(self.client.get('/live', follow_redirects=True).status_code, 200)
     def test_missing_and_traversal(self):
