@@ -137,14 +137,17 @@ class FeedTests(unittest.TestCase):
         async def down(url): raise OSError('down')
         app = FastAPI(); attach_world_live(app, Feeds(down)); c = TestClient(app)
         for k in ('rivers', 'ocean', 'ice', 'conflicts'): self.assertEqual(c.get('/live/api/' + k).json(), {'data': None, 'age': None})
-    def test_breaking_headlines_keep_good_rows_and_survive_a_refused_search(self):
+    def test_breaking_headlines_keep_recent_english_event_titles(self):
+        day = datetime.datetime.now(datetime.timezone.utc).isoformat(); n = []
+        def line(title, **k): return json.dumps({'date': day, 'url': 'https://news.example/a', 'domain': 'news.example', 'title': title, 'lang': 'en', **k})
         async def get(url):
-            if 'hormuz' in url: raise ValueError('Please limit requests')
-            if 'gdeltproject' in url: return {'articles': [{'title': 'Airspace closed over test city this morning', 'url': 'https://news.example/a', 'domain': 'news.example', 'seendate': '20270102T104500Z'}, {'title': 'Bad link, long enough to be a title', 'url': 'javascript:x', 'domain': 'x', 'seendate': '20270102T104500Z'}]}
-            raise OSError('down')
+            if 'gal.json.gz' not in url: raise OSError('down')
+            n.append(url)
+            return '\n'.join([line('Airspace closed over test city this morning'), line('Airspace closed over test city this morning!'), line('A calm day at the village market again'), line('Old airspace closure remembered by many', date='2020-01-01T00:00:00Z'),
+                              line('Flights cancelled, and the link is bad here', url='javascript:x'), line('Vuelos cancelados en Dubai airport hoy mismo', lang='es'), 'junk'])
         app = FastAPI(); attach_world_live(app, Feeds(get))
-        with TestClient(app) as c: d = c.get('/live/api/breaking').json()
-        self.assertEqual((len(d['data']), d['more']), (3, True)); self.assertEqual(d['data'][0], ['t', 'Airspace closed over test city this morning', 'https://news.example/a', 'news.example', 1798886700000])
+        with TestClient(app) as c: d = c.get('/live/api/breaking').json(); c.get('/live/api/breaking')
+        self.assertEqual(([x[:3] for x in d['data']], d['more']), ([['Airspace closed over test city this morning', 'https://news.example/a', 'news.example']], False)); self.assertEqual(len(n), len(set(n)))
     def test_cameras_drop_stale_pictures_and_odd_names(self):
         t = datetime.datetime.now(datetime.timezone.utc)
         async def get(url):

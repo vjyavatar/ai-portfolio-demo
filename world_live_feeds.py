@@ -4,7 +4,7 @@ weather, breaking headlines, public cameras, US storm warnings, Indian groundwat
 Isolated from trading code. No keys, no database, no background work: an upstream is called only when a
 visitor asks and the cached copy has expired. If it fails, the last good copy is served with its real age.
 """
-import asyncio, datetime, json, logging, math, os, re, statistics, time
+import asyncio, datetime, json, logging, math, os, re, statistics, time, zlib
 from html.parser import HTMLParser
 from urllib.parse import quote, urlencode, urlsplit
 import httpx
@@ -35,10 +35,9 @@ MODEL = re.compile(r'^[\w.-]{1,60}/[\w.-]{1,90}$')
 ADULT = re.compile(r'nsfw|not-for-all|uncensor|abliterat|porn|erotic|hentai|undress|nud(e|ify)', re.I)
 
 
-GDELT = {'travel': '(airspace OR flights OR airport) (closed OR closure OR suspended OR cancelled OR disrupted OR diverted)',
-         'events': '(killed OR explosion OR earthquake OR evacuated OR crash OR attack OR strikes OR cyclone OR flooding)',
-         'india': '(killed OR accident OR avalanche OR stampede OR derailed OR blast OR outage OR evacuated OR stranded) sourcecountry:india',
-         'supply': '(hormuz OR "oil prices" OR outbreak OR blackout OR tsunami OR ceasefire OR "state of emergency" OR "travel advisory")'}
+GAL = 'https://storage.googleapis.com/data.gdeltproject.org/gdeltv3/gal/%s00.gal.json.gz'  # GDELT's article list, one small file a minute
+NEWSY = re.compile(r"\b(airspace|flights?|airports?|airlines?|killed|kills|dead|dies|deaths?|toll|explosions?|blasts?|earthquake|quake|evacuat\w+|crash\w*|attack\w*|strikes?|missiles?|drones?|cyclone|typhoon|"
+                   r"hurricane|flood\w*|landslide|avalanche|stampede|derail\w*|collaps\w+|wildfire|eruption|tsunami|blackout|outage|hormuz|tankers?|oil prices?|outbreak|state of emergency|travel advisor\w+|ceasefire)\b", re.I)
 # Singapore road cameras worth a look
 SG_CAMS = {'2701': 'Causeway to Malaysia, Singapore', '4703': 'Second Link at Tuas, Singapore', '4798': 'Sentosa Gateway, Singapore'}
 
@@ -346,16 +345,16 @@ class Budget:
 class Feeds:
     def __init__(self, get=None):
         self.cache, self.locks, self.failed, self.budget = {}, {}, {}, Budget()
-        self.headline_task = None
+        self.heads, self.read, self.headline_task = {}, {}, None
         self.air_key = os.environ.get('DATA_GOV_IN_KEY', '').strip()  # free key from data.gov.in, needed for India's official air quality
         self.plane_key = os.environ.get('ADSB_LOL_KEY', '').strip()  # optional free key from adsb.lol, 1,000 lookups a day
         if self.plane_key:
             self.budget = Budget(40, 92.0)
-        self.get, self.pace, self.gdelt_lock, self.gdelt_at = get or self._get, 7 if get is None else 0, asyncio.Lock(), -1e9
+        self.get = get or self._get
 
     async def _get(self, url):
         slow = 'nwdp.nwic.gov.in' in url or 'data.gov.in' in url  # the portal searches hundreds of thousands of rows
-        async with httpx.AsyncClient(timeout=httpx.Timeout(45 if slow else 25 if 'gdeltproject' in url else 10, connect=8), headers=HEADERS, follow_redirects=False) as c:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(45 if slow else 10, connect=8), headers=HEADERS, follow_redirects=False) as c:
             async with c.stream('GET', url, headers={'x-api-key': self.plane_key} if self.plane_key and url.startswith('https://api.adsb.lol/') else None) as r:
                 if r.status_code == 429 and 'adsb.lol' in url:
                     wait = r.headers.get('retry-after', '')
@@ -366,6 +365,9 @@ class Feeds:
                     body += part
                     if len(body) > MAX_BYTES:
                         raise ValueError('feed too large')
+        if urlsplit(url).path.endswith('.gz'):
+            d = zlib.decompressobj(31)
+            return d.decompress(bytes(body), 4 * MAX_BYTES).decode('utf-8', 'replace')
         return body.decode('utf-8', 'replace') if urlsplit(url).path.endswith(('.csv', '.txt')) else json.loads(bytes(body))
 
     async def cached(self, key, ttl, make, allow=lambda: True, keep=1800):
@@ -424,28 +426,39 @@ class Feeds:
             raise ValueError('no stories')
         return out[:90]
 
-    async def headlines(self, kind):
-        """English headlines of the last 12 hours from the GDELT Project: publisher's title, link, site and time."""
-        url = 'https://api.gdeltproject.org/api/v2/doc/doc?' + urlencode({
-            'query': GDELT[kind] + ' sourcelang:english', 'mode': 'artlist', 'maxrecords': 150, 'timespan': '12h', 'sort': 'hybridrel', 'format': 'json'}, quote_via=quote)
-        async with self.gdelt_lock:  # GDELT asks for at most one request every 5 seconds
-            await asyncio.sleep(max(0, self.gdelt_at + self.pace - time.monotonic()))
-            try:
-                d = await self.get(url)
-            finally:
-                self.gdelt_at = time.monotonic()
-        out = []
-        for a in d.get('articles') or []:
-            link, title = str(a.get('url') or ''), text(a.get('title'), 200)
-            if re.match(r'https?://', link) and len(link) < 500 and len(title) > 24:
+    async def headlines(self):
+        """Read the newest minutes of GDELT's public article list and keep English headlines about sudden events for 6 hours."""
+        now = int(time.time() // 60)
+        # files arrive in the minutes after each quarter hour; newest first, so the latest news shows before the back-fill ends
+        todo = [m for m in range(now - 1, now - 181, -1) if m % 15 < 7 and m not in self.read]
+        gate = asyncio.Semaphore(4)
+
+        async def one(m):
+            async with gate:
                 try:
-                    at = datetime.datetime.strptime(str(a.get('seendate')), '%Y%m%dT%H%M%SZ').replace(tzinfo=datetime.timezone.utc)
+                    body = await self.get(GAL % time.strftime('%Y%m%d%H%M', time.gmtime(m * 60)))
+                except httpx.HTTPStatusError as e:
+                    if e.response.status_code == 404 and now - m > 20:
+                        self.read[m] = 0  # that minute had no articles
+                    return
+                except (httpx.HTTPError, OSError, ValueError, zlib.error):
+                    return
+            for line in body.splitlines():
+                try:
+                    a = json.loads(line)
                 except ValueError:
                     continue
-                out.append([title, link, text(a.get('domain'), 60), round(at.timestamp() * 1000)])
-        if not out:
+                title, link = text(a.get('title'), 200), str(a.get('url') or '')
+                if a.get('lang') == 'en' and len(title) > 24 and NEWSY.search(title) and re.match(r'https?://', link) and len(link) < 500 \
+                        and str(a.get('date') or '')[:10] >= time.strftime('%Y-%m-%d', time.gmtime(m * 60 - 86400)):
+                    self.heads.setdefault(re.sub(r'\W+', '', title.lower())[:90], [title, link, text(a.get('domain'), 60), m * 60000])
+            self.read[m] = 1
+        await asyncio.gather(*(one(m) for m in todo))
+        self.heads = {k: v for k, v in self.heads.items() if v[3] > (now - 360) * 60000}
+        self.read = {m: v for m, v in self.read.items() if m > now - 200}
+        if not self.heads:
             raise ValueError('no headlines')
-        return out
+        return True
 
     async def cams(self):
         """Public still cameras whose picture address changes: NOAA ocean buoys and Singapore roads."""
@@ -811,21 +824,13 @@ def attach_world_live_feeds(app, feeds=None):
     simple('cams', 300, 3600, feeds.cams, 120)
 
     async def breaking():
-        # Four searches, seconds apart, are too slow to wait for: answer with what is here while one visitor's request refreshes the rest
-        async def refresh():
-            for kind in GDELT:
-                await feeds.cached('gdelt:' + kind, 600, lambda: feeds.headlines(kind), keep=10800)
+        # the first read of the day takes a while, so answer with what is here while one shared task fetches the rest
         if feeds.headline_task is None or feeds.headline_task.done():
-            feeds.headline_task = asyncio.create_task(refresh())
+            feeds.headline_task = asyncio.create_task(feeds.cached('headlines', 420, feeds.headlines, keep=21600))
         await asyncio.wait({feeds.headline_task}, timeout=8)
-        rows, ages, now = [], [], time.monotonic()
-        for kind in GDELT:
-            data, at = feeds.cache.get('gdelt:' + kind, (None, 0))
-            if data and now - at <= 10800:
-                rows += [[kind[0], *x] for x in data]
-                ages.append(round(now - at))
-        more = len(ages) < len(GDELT)
-        return reply({'data': rows or None, 'age': max(ages) if ages else None, 'more': more}, 15 if more else 120)
+        rows = sorted(feeds.heads.values(), key=lambda x: -x[3])[:1200]
+        more = not feeds.headline_task.done() or not rows
+        return reply({'data': rows or None, 'more': more}, 15 if more else 120)
     app.add_api_route('/live/api/breaking', breaking, methods=['GET'], include_in_schema=False)
     simple('rivers', 900, 10800, feeds.rivers, 300)
     simple('ocean', 1200, 10800, feeds.ocean, 300)
